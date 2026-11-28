@@ -2,7 +2,10 @@ name: Release
 
 # Publishes the Gemini CLI extension archive when the version in
 # gemini-extension.json has no release yet. Gemini CLI installs the newest
-# release and offers updates when a newer one appears.
+# release and offers updates when a newer one appears. The new release also
+# publishes the plugin with its eval scenarios to the Tessl registry, which
+# runs the scenarios and shows the scores. A manual run publishes to Tessl a
+# version that the registry does not have yet.
 
 on:
   push:
@@ -23,6 +26,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +35,7 @@ jobs:
           persist-credentials: false
 
       - name: Publish the release for a new version
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,3 +50,40 @@ jobs:
           gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$tag" \
             --notes "The LogBrew skills and the hosted LogBrew MCP server. Install the Gemini CLI extension with \`gemini extensions install https://github.com/LogBrewCo/skills\`."
+          echo "released=true" >> "$GITHUB_OUTPUT"
+
+  tessl:
+    name: Publish to the Tessl registry
+    needs: release
+    if: needs.release.outputs.released == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Tessl checks the repository of the publish with the GitHub OIDC token.
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the plugin and its eval scenarios
+        env:
+          TESSL_TOKEN: ${{ secrets.TESSL_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TESSL_TOKEN" ]]; then
+            echo "::error::Set the TESSL_TOKEN secret to an API key of the logbrew Tessl workspace."
+            exit 1
+          fi
+          scripts/install-tessl.sh "$RUNNER_TEMP/tessl-cli"
+          export PATH="$RUNNER_TEMP/tessl-cli:$PATH"
+          plugin="$RUNNER_TEMP/tessl-plugin"
+          python3 scripts/tessl_plugin.py "$plugin"
+          version="$(jq -r .version "$plugin/.tessl-plugin/plugin.json")"
+          if tessl plugin info "logbrew/logbrew@$version" --json > /dev/null 2>&1; then
+            echo "logbrew/logbrew@$version is already on the Tessl registry"
+            exit 0
+          fi
+          tessl plugin publish "$plugin"

@@ -1,0 +1,13 @@
+{
+  "name": "orders-service",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pino": "^9.7.0"
+  }
+}

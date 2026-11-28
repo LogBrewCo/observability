@@ -19,7 +19,9 @@ The checks are deterministic and make no model calls:
   a step or table row that says "Ask first", and each skill with a write
   defines "Ask first" in its SKILL.md.
 - Every eval case in tests/evals.json finds its steps in order, its commands,
-  and its operations in the skill.
+  and its operations in the skill. Its Tessl scenario has valid criteria, each
+  code literal in a criterion is in the skill and not in the task, and each
+  fixture in tests/fixtures is used.
 
 Exit status: 0 when every check passes, 1 otherwise.
 """
@@ -34,6 +36,8 @@ import subprocess
 import sys
 import urllib.request
 from pathlib import Path
+
+from tessl_plugin import FIXTURES, task_text
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "logbrew"
@@ -54,6 +58,13 @@ SEEDED_BAD_COMMANDS = (
     "logbrew explain release --project p --json",
     "logbrew deploy d --project p --release r --rollback --json",
 )
+CRITERION_KEYS = {"name", "description"}
+CRITERION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+CODE_RE = re.compile(r"`([^`]+)`")
+SEEDED_LEAK = {
+    "prompt": "Run `logbrew status --json` and tell me what it says.",
+    "scenario": {"criteria": [{"name": "runs_status", "description": "Runs `logbrew status --json`."}]},
+}
 SEEDED_BAD_OPERATION = "`issues.list.v999` and `logs.list.v1`: `project_id`, `not_a_field`"
 
 failures: list[str] = []
@@ -536,6 +547,32 @@ def normalize(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+def check_scenario(label: str, case: dict, skill_text: str) -> str | None:
+    """Check the Tessl scenario of an eval case, and return its fixture."""
+    scenario = case.get("scenario")
+    if not isinstance(scenario, dict) or not scenario.get("criteria"):
+        fail(f"{label}: missing scenario criteria")
+        return None
+    task = task_text(case)
+    names: set[str] = set()
+    for item in scenario["criteria"]:
+        name = item.get("name", "")
+        if set(item) != CRITERION_KEYS or not item.get("description"):
+            fail(f"{label}: criterion {name!r} needs exactly {sorted(CRITERION_KEYS)}")
+        if not CRITERION_NAME_RE.match(name) or name in names:
+            fail(f"{label}: criterion name {name!r} is not unique snake_case")
+        names.add(name)
+        for literal in CODE_RE.findall(item.get("description", "")):
+            if literal in task:
+                fail(f"{label}: criterion {name} gives away `{literal}` in the task")
+            if normalize(literal) not in skill_text:
+                fail(f"{label}: criterion {name} names `{literal}`, which is not in the skill")
+    fixture = scenario.get("fixture")
+    if fixture is not None and not any(path.is_dir() for path in (FIXTURES / fixture).glob("*")):
+        fail(f"{label}: fixture {fixture} has no folder in tests/fixtures/{fixture}")
+    return fixture
+
+
 def check_evals(descriptions: dict[str, str]) -> list[str]:
     path = ROOT / "tests" / "evals.json"
     try:
@@ -545,6 +582,7 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         return []
     commands: list[str] = []
     covered = set()
+    fixtures = set()
     for case in cases:
         label = f"eval {case.get('id')}"
         skill = case.get("skill", "")
@@ -577,8 +615,18 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         for operation in case.get("operations", []):
             if f"`{operation}`" not in everything:
                 fail(f"{label}: operation {operation} not found in {skill}")
+        fixtures.add(check_scenario(label, case, everything))
     for skill in descriptions.keys() - covered:
         fail(f"tests/evals.json: no eval case for {skill}")
+    for path in sorted(FIXTURES.iterdir()):
+        if path.name not in fixtures:
+            fail(f"{rel(path)}: no eval case uses this fixture")
+    before = len(failures)
+    check_scenario("self-test", SEEDED_LEAK, normalize(SEEDED_LEAK["prompt"]))
+    if len(failures) != before + 1:
+        fail("self-test: a criterion that the task gives away was not reported")
+    else:
+        del failures[before:]
     return commands
 
 
