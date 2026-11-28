@@ -1,13 +1,13 @@
 ---
 name: instrument-app
-description: Add error tracking, logs, and tracing to your app in minutes, and see your first event in LogBrew. Use when someone asks to add error tracking, logging, application monitoring, observability, performance monitoring, or tracing, to set up LogBrew or install its SDK, or to check that events arrive. Picks the right SDK for your framework. Includes logging tips that help with any tool.
+description: Adds LogBrew error tracking, logs, and tracing to an app, picks the right SDK for the framework, and reads the first event back from LogBrew to prove that delivery works. Use when someone asks to set up LogBrew or install its SDK, to instrument an app with LogBrew, to add error tracking, crash reporting, logging, tracing, APM, or observability with LogBrew, or to check that events arrive. Also gives structured logging rules for the logs that the app sends.
 license: MIT
 ---
 
 # Instrument an app
 
-An accepted send is not proof. The task is done only when you read the test
-event back from LogBrew with the right service, environment, and release.
+An accepted send is not proof. Step 6 reads the test event back from
+LogBrew.
 
 ## Rules
 
@@ -53,13 +53,12 @@ logbrew setup --json
 Read `detected` (manifest, runtime, package manager). When `install_plan`
 is not `null`, note `install_plan.install_command` for step 4, check each
 item in `install_plan.compatibility`, and read `install_plan.surfaces` for
-the key kind that each surface needs. When `install_plan` is `null`, select
-the package from [references/frameworks.md](references/frameworks.md).
+the key kind that each surface needs.
 
 If the `logbrew` CLI is not installed, ask the person to install it. The
 [CLI guide](https://docs.logbrew.co/guides/cli#install-the-cli) lists the
-install methods. Without the CLI, select the package from
-[references/frameworks.md](references/frameworks.md) by hand.
+install methods. When `install_plan` is `null` or the CLI is not installed,
+select the package from [references/frameworks.md](references/frameworks.md).
 
 ### 3. Get a project and a key
 
@@ -71,8 +70,11 @@ If it reports no authentication, ask a person to run `logbrew login` once,
 then continue. Then create a project, or a key for an existing project. The
 CLI writes the key to a new owner-only file and never prints it.
 
-**Ask first.** Show the `install` command and the 1 `logbrew` command that
-you will run, with the name, runtime, and file path filled in.
+Pick 1 of the 2 `logbrew` commands below: `projects create` for a new
+project, or `projects keys create` for an existing one.
+
+**Ask first.** Show the `install` command and the `logbrew` command that
+you picked, with the name, runtime, and file path filled in.
 
 ```bash
 install -d -m 700 "$HOME/.logbrew"
@@ -80,8 +82,7 @@ logbrew projects create "$APP_NAME" --runtime "$RUNTIME" --environment developme
 logbrew projects keys create "$PROJECT_ID" --kind server --label "$APP_NAME server" --ingest-key-file "$HOME/.logbrew/$APP_NAME.ingest" --json
 ```
 
-Run only one of the 2 commands: `projects create` for a new project, or
-`projects keys create` for an existing one. Read `project.id` from the
+Run only the command that you picked. Read `project.id` from the
 result. The destination file must not exist. If the result is unclear, run
 the same command again; the CLI reuses its pending request.
 
@@ -110,7 +111,7 @@ log, and whether you will trigger a test error.
 
 Send the event through the real code path. Request a route that the app
 already has, or log 1 `info` message with a unique marker, such as
-`setup check 2026-10-26T10:00:00Z`. Keep it at `info`; do not make a fake
+`setup check` and the current UTC time. Keep it at `info`; do not make a fake
 error to find it more easily. To test error capture too, trigger 1 handled
 test error.
 
@@ -124,8 +125,9 @@ logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json
 logbrew read issues --project "$PROJECT_ID" --since 1h --json
 ```
 
-With a project read key instead of account access, set `LOGBREW_TOKEN` to
-the key and leave out `--project`. With the MCP server, use `logs.list.v1`
+With a project read key instead of account access, use it only when
+`LOGBREW_TOKEN` already holds it, and leave out `--project`. Never write the
+key value in a command. With the MCP server, use `logs.list.v1`
 with `project_id`, `search`, and `since`.
 
 Check that the event has the expected service, environment, and release.

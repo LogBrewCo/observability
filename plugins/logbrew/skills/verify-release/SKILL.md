@@ -1,6 +1,6 @@
 ---
 name: verify-release
-description: Know if a deploy is safe. Your agent compares the new release with the previous one in LogBrew and tells you to keep it or roll back. Use when someone asks if a deploy is safe, whether a release broke anything, to check a canary release or rollout, to compare 2 versions, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts.
+description: Checks if a deploy is safe. Records the deployment, compares the new issues, error logs, and trace error rate of the new release with the previous one in LogBrew, and decides Go to keep the release, Rollback to roll back, or Wait for more traffic. Use when someone asks if a deploy is safe, whether a production release broke anything, to check a canary release or rollout, to compare 2 versions of a deployed service, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts. To find the cause of one error, use debug-production instead.
 license: MIT
 ---
 
@@ -34,18 +34,19 @@ in the report.
    count, new error types, and the deploy times. Use the same decision
    rules.
 
-Commands and operations for each step are in
+The MCP operation of each step is in
 [references/operations.md](references/operations.md).
 
 ## Steps
 
 ### 1. Name the release exactly
 
-List recent releases and copy the exact project, release, environment, and
-service of the new release. Note the previous release of the same service
-and environment.
+List the projects and copy the project ID. Then list recent releases and
+copy the exact release, environment, and service of the new release. Note
+the previous release of the same service and environment.
 
 ```bash
+logbrew projects --json
 logbrew read releases --project "$PROJECT_ID" --environment production --since 24h --json
 ```
 
@@ -61,6 +62,8 @@ one now (account access is required). Use the exact values from step 1.
 logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status succeeded --started-at "$STARTED_AT" --finished-at "$FINISHED_AT" --json
 ```
 
+Follow the deployment record rules in
+[references/operations.md](references/operations.md).
 To record every later release, offer to add this command to the pipeline.
 **Ask first** and show the change to the pipeline file.
 
@@ -86,7 +89,8 @@ Record:
   before you compare rates.
 
 If `comparison.reason` names a missing deployment, record it (step 2, ask
-first) and read again.
+first) and read again. The next step for every other reason is in
+[references/operations.md](references/operations.md).
 
 ### 4. Find issues that are new in this release
 
