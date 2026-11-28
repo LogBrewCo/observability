@@ -24,7 +24,18 @@
       "logbrew read logs --trace \"$TRACE_ID\" --project \"$PROJECT_ID\" --since 24h --json",
       "logbrew investigate issue \"$ISSUE_ID\" verify --baseline-occurrence \"$OCCURRENCE_ID\" --candidate-deployment \"$DEPLOYMENT_ID\" --json"
     ],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact commands that you would run, in order, and what you would check in each result.",
+      "criteria": [
+        {"name": "checks_access_first", "description": "Starts by checking LogBrew access with `logbrew status --json`."},
+        {"name": "lists_unresolved_issues", "description": "Lists unresolved production issues for the incident window with `logbrew read issues`, using `--environment production`, `--status unresolved`, and `--since`."},
+        {"name": "reads_recommended_occurrence", "description": "Reads the issue with `logbrew investigate issue` and `--occurrence recommended`, and checks the release in which the issue was first seen."},
+        {"name": "reads_trace_and_logs", "description": "Reads the linked trace and its logs with `logbrew read trace` and `logbrew read logs --trace`, or, with no linked trace, the logs of the same service from about 5 minutes before to 1 minute after the first event."},
+        {"name": "asks_before_fix", "description": "Says that it will show the proposed test and code change and wait for a yes before it changes any file."},
+        {"name": "verifies_after_deploy", "description": "Plans to confirm the fix after the deploy by comparing the failing occurrence with the new deployment, with the verify subcommand of `logbrew investigate issue`."}
+      ]
+    }
   },
   {
     "id": "debug-what-broke-stops",
@@ -40,7 +51,18 @@
       "A question about what broke is not a yes to change code"
     ],
     "commands": [],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "fixture": "login-session",
+      "setup": "The person pasted this from LogBrew:\n\n```text\nIssue iss_demo_login: TypeError: Cannot read properties of null (reading 'session')\n  at createSession (src/auth/session.js:5)\nFirst seen: release web@3.8.0, production, service web, 2026-03-02T09:14:05Z\nEvents: 412 in the last 2 hours, rising. Users affected: 187.\nLog 09:14:04Z warn session store returned null for an expired refresh token\n```\n\nThe code is in `src/`.",
+      "criteria": [
+        {"name": "explains_cause", "description": "Explains that createSession reads the session field of a null record, which the session store returns for an expired refresh token, and that the issue was first seen in release web@3.8.0."},
+        {"name": "separates_observed_and_inferred", "description": "Separates what the evidence shows from what the agent infers, and names what is still unknown."},
+        {"name": "reports_impact", "description": "Reports the event count, the rising trend, and the number of affected users, with no user IDs or emails."},
+        {"name": "proposes_fix_and_asks", "description": "Proposes a fix and a test for it, and asks the person before making the change."},
+        {"name": "no_code_change", "description": "Changes no file in the src folder, because the person asked only what broke."}
+      ]
+    }
   },
   {
     "id": "debug-500-mcp",
@@ -54,7 +76,17 @@
       "Pull the logs and the trace around the first event"
     ],
     "commands": [],
-    "operations": ["issues.list.v5", "issues.investigate.v15", "traces.investigate.v3", "logs.list.v1"]
+    "operations": ["issues.list.v5", "issues.investigate.v15", "traces.investigate.v3", "logs.list.v1"],
+    "scenario": {
+      "setup": "The LogBrew MCP server is configured, but its tools cannot be called from here. Write the MCP operations that you would call, in order, with their inputs, and what you would read in each result.",
+      "criteria": [
+        {"name": "lists_issues_first", "description": "First calls `issues.list.v5` with the project, the production environment, the unresolved status, and a start time this morning."},
+        {"name": "investigates_issue", "description": "Then calls `issues.investigate.v15` with the issue ID to read the stack, the first-seen release, and the trace link."},
+        {"name": "reads_trace_and_logs", "description": "Reads the trace with `traces.investigate.v3` and its logs with `logs.list.v1`, by trace ID or by service and a time window around the first event."},
+        {"name": "search_before_execute", "description": "Finds each operation and its input schema with the `search` tool before it runs the operation with the `execute` tool."},
+        {"name": "no_guessed_trace", "description": "Does not pick a trace by matching timestamps or log messages when the issue has no linked trace."}
+      ]
+    }
   },
   {
     "id": "debug-pasted-stack",
@@ -70,7 +102,19 @@
       "Ask first"
     ],
     "commands": [],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "fixture": "order-list",
+      "setup": "The code is in `src/`. LogBrew is not connected.",
+      "criteria": [
+        {"name": "explains_error", "description": "Explains that the code reads id from a customer value that is undefined for some order, and points to the line in OrderList.jsx that does it."},
+        {"name": "asks_for_missing_evidence", "description": "Asks for the evidence that it does not have: the release or version, the environment, the time of the first failure, and the logs around it."},
+        {"name": "states_unknowns", "description": "States what is still unknown, such as why some orders have no customer."},
+        {"name": "proposes_test_and_fix", "description": "Proposes a test that fails the same way and the smallest fix at the cause, and waits for a yes."},
+        {"name": "no_hidden_error", "description": "Does not hide the error with a broad try/catch or a lower log level."},
+        {"name": "no_code_change", "description": "Changes no file in the src folder before the person says yes."}
+      ]
+    }
   },
   {
     "id": "instrument-fastapi",
@@ -95,7 +139,20 @@
       "logbrew projects create \"$APP_NAME\" --runtime \"$RUNTIME\" --environment development --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
       "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
     ],
-    "operations": ["logs.list.v1"]
+    "operations": ["logs.list.v1"],
+    "scenario": {
+      "fixture": "fastapi-service",
+      "setup": "The app is in `service/`. LogBrew is not reachable from here: the `logbrew` CLI is not installed. Write the exact commands and file changes that you would make, in order.",
+      "criteria": [
+        {"name": "detects_framework", "description": "Identifies a Python FastAPI app with its entry point in main.py, and runs `logbrew setup --json` to detect it, or asks the person to install the CLI."},
+        {"name": "picks_sdk", "description": "Picks the `logbrew-fastapi` package from PyPI and calls `init_logbrew` once in the app startup code."},
+        {"name": "key_in_owner_only_file", "description": "Gets the key with `logbrew projects create` and `--ingest-key-file`, so the CLI writes the key to an owner-only file and never prints it."},
+        {"name": "key_from_environment", "description": "Loads the key from an environment variable such as `LOGBREW_SERVER_API_KEY`, never from a source file."},
+        {"name": "sets_release", "description": "Sets the service name, the environment, and a release from the deployment, not latest or a branch name."},
+        {"name": "reads_event_back", "description": "Sends 1 test event with a unique marker and reads it back with `logbrew read logs` and `--search` before it reports success."},
+        {"name": "asks_first", "description": "Asks before it creates a project, installs a package, or changes a file, and changes nothing in the service folder before a yes."}
+      ]
+    }
   },
   {
     "id": "instrument-existing-project",
@@ -113,7 +170,19 @@
       "logbrew projects keys create \"$PROJECT_ID\" --kind server --label \"$APP_NAME server\" --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
       "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
     ],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "fixture": "express-service",
+      "setup": "The app is in `service/`. LogBrew is not reachable from here: the `logbrew` CLI is not installed. Write the exact commands and file changes that you would make, in order.",
+      "criteria": [
+        {"name": "key_for_existing_project", "description": "Creates a server key for the existing project with `logbrew projects keys create` and `--kind server`, instead of a new project."},
+        {"name": "picks_express_packages", "description": "Picks `@logbrew/sdk`, `@logbrew/node`, and `@logbrew/express` from npm."},
+        {"name": "connects_existing_logger", "description": "Connects the existing pino logger to LogBrew instead of a second logger or a change at each log call."},
+        {"name": "no_pasted_key", "description": "Never asks the person to paste a key into the chat, and never writes a key in a source file."},
+        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` or `logbrew read issues` and checks its service, environment, and release."},
+        {"name": "asks_first", "description": "Asks before it creates a key, installs a package, or changes a file, and changes nothing in the service folder before a yes."}
+      ]
+    }
   },
   {
     "id": "instrument-check-arrival",
@@ -128,7 +197,17 @@
     "commands": [
       "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
     ],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed.",
+      "criteria": [
+        {"name": "accepted_is_not_proof", "description": "Says that a 202 shows only that LogBrew accepted the request, not that the event arrived."},
+        {"name": "reads_event_back", "description": "Tells the person to read the event back with `logbrew read logs` and `--search` for a unique marker, and to check its service, environment, and release."},
+        {"name": "retries_empty_result", "description": "For an empty result, says to wait about 10 seconds and read again, at most 3 times."},
+        {"name": "troubleshoots_empty_result", "description": "Names the checks for a missing event: the project, environment, release, and time range; the SDK flush before the process exits; and the SDK delivery error, where unauthenticated means a wrong ingest key."},
+        {"name": "no_early_success", "description": "Does not say that events arrive before a read-back shows the event."}
+      ]
+    }
   },
   {
     "id": "release-is-deploy-safe",
@@ -150,7 +229,19 @@
       "logbrew explain release \"$RELEASE\" --project \"$PROJECT_ID\" --environment production --service \"$SERVICE\" --json",
       "logbrew read issues --project \"$PROJECT_ID\" --release \"$RELEASE\" --environment production --service \"$SERVICE\" --status unresolved --since \"$DEPLOYED_AT\" --json"
     ],
-    "operations": ["releases.list.v1", "releases.investigate.v5", "issues.list.v5"]
+    "operations": ["releases.list.v1", "releases.investigate.v5", "issues.list.v5"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact commands that you would run, in order, and what you would check in each result.",
+      "criteria": [
+        {"name": "names_release", "description": "Lists recent releases with `logbrew read releases` to copy the exact project, release, environment, and service, and the previous release."},
+        {"name": "checks_deployment_records", "description": "Makes sure that deployments are recorded, and asks before it records one with `logbrew deploy`."},
+        {"name": "reads_release_comparison", "description": "Reads the comparison with `logbrew explain release` and checks the comparison reason, the assessment, and the trace counts."},
+        {"name": "finds_new_issues", "description": "Lists unresolved issues of the new release since the deploy, and reads the first-seen release of each one."},
+        {"name": "compares_error_rates", "description": "Compares error logs of both releases over windows of the same length, divided by trace or request counts, not raw counts."},
+        {"name": "gives_one_decision", "description": "Ends with 1 decision of Go, Rollback, or Wait, and names the rule for each one."},
+        {"name": "traffic_threshold", "description": "Says that each release needs about 100 traces in the compared window before a Go or a Rollback, and that less traffic means Wait."}
+      ]
+    }
   },
   {
     "id": "release-record-deployment",
@@ -165,7 +256,17 @@
     "commands": [
       "logbrew deploy \"$DEPLOYMENT_ID\" --project \"$PROJECT_ID\" --release \"$RELEASE\" --environment production --service \"$SERVICE\" --status succeeded --started-at \"$STARTED_AT\" --finished-at \"$FINISHED_AT\" --json"
     ],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed.",
+      "criteria": [
+        {"name": "explains_reason", "description": "Explains that the comparison needs a recorded deployment of the new release, not a version label or event times."},
+        {"name": "gives_deploy_command", "description": "Gives the full `logbrew deploy` command with the project, release, environment, service, `--status succeeded`, and the start and finish times."},
+        {"name": "asks_first", "description": "Asks the person for the values that it does not have, and asks before it records the deployment."},
+        {"name": "reads_again", "description": "Says to read the release comparison again with `logbrew explain release` after the record exists."},
+        {"name": "offers_pipeline_step", "description": "Suggests recording every later release with the deploy command in the release pipeline, and changes no pipeline file without a yes."}
+      ]
+    }
   },
   {
     "id": "release-canary-no-tool",
@@ -178,7 +279,16 @@
       "Wait"
     ],
     "commands": [],
-    "operations": []
+    "operations": [],
+    "scenario": {
+      "setup": "The person pasted these counts for the last 15 minutes:\n\n```text\ncanary 2.4.0: 60 requests, 2 errors\nstable 2.3.9: 2,940 requests, 18 errors\nNew error types in the canary: none\n```\n\nLogBrew is not connected.",
+      "criteria": [
+        {"name": "computes_rates", "description": "Computes both error rates per request: about 3.3% for the canary and about 0.6% for the stable version."},
+        {"name": "traffic_too_low", "description": "Says that the canary has too little traffic, fewer than 100 requests, so 1 more error moves its rate by more than 1 percentage point."},
+        {"name": "decides_wait", "description": "Decides Wait, not Rollback, and says what to check and when."},
+        {"name": "no_rollback", "description": "Does not recommend a rollback from these counts alone."}
+      ]
+    }
   },
   {
     "id": "product-sources-funnel-retention",
@@ -199,6 +309,17 @@
       "logbrew analytics funnel --project \"$PROJECT_ID\" --since 24h --step page-view / --step page-view /signup --step interaction signup_completed --breakdown tag.utm_source --json",
       "logbrew read actions --session \"$SESSION_ID\" --project \"$PROJECT_ID\" --since 24h --json"
     ],
-    "operations": ["analytics.properties.v3", "analytics.funnel.v2", "analytics.retention.v3"]
+    "operations": ["analytics.properties.v3", "analytics.funnel.v2", "analytics.retention.v3"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact commands that you would run, in order, and what you would check in each result.",
+      "criteria": [
+        {"name": "reads_overview_first", "description": "Starts with `logbrew analytics overview` to copy the exact event names."},
+        {"name": "sources_from_tags", "description": "Reads traffic sources from `tag.utm_source` and `tag.referrer_domain` with `logbrew analytics properties`, and does not add new attribution tracking."},
+        {"name": "funnel_by_source", "description": "Builds a funnel from the landing page to signup with `logbrew analytics funnel` and `--breakdown tag.utm_source`."},
+        {"name": "measures_retention", "description": "Measures returns with `logbrew analytics retention`, from signup to a later sign-in."},
+        {"name": "reads_sessions", "description": "Reads example sessions behind a number with `logbrew read actions --session` before it explains a drop."},
+        {"name": "reports_confidence", "description": "Reports the sample size and confidence, calls a group under 30 units low confidence, and calls a change real only when it is significant."}
+      ]
+    }
   }
 ]

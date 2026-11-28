@@ -54,6 +54,20 @@ jobs:
           logbrew --version
           python3 scripts/check.py
 
+      - name: Build the Tessl plugin and lint its eval scenarios
+        run: |
+          set -euo pipefail
+          scripts/install-tessl.sh "$RUNNER_TEMP/tessl-cli"
+          export PATH="$RUNNER_TEMP/tessl-cli:$PATH"
+          plugin="$RUNNER_TEMP/tessl-plugin"
+          python3 scripts/tessl_plugin.py "$plugin"
+          tessl plugin lint "$plugin"
+          tessl eval lint "$plugin" | tee "$RUNNER_TEMP/eval-lint.txt"
+          if grep -q '⚠' "$RUNNER_TEMP/eval-lint.txt"; then
+            echo "::error::tessl eval lint reported a warning"
+            exit 1
+          fi
+
       - name: Validate the plugin and marketplace
         run: |
           npx --yes @anthropic-ai/claude-code@2.1.310 plugin validate --strict .

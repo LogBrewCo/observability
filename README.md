@@ -124,8 +124,17 @@ against the newest CLI release on every pull request, with the plugin
 validators of Claude Code, Cursor, Gemini CLI, and Antigravity.
 
 Each eval case is a prompt with the steps, commands, and operations that the
-skill must give for it. To test a skill with a model, give the prompt to your
-agent with the skill installed and compare its steps with the case.
+skill must give for it. Each case also holds a scenario that a model runs: the
+setup, an optional app from [`tests/fixtures`](tests/fixtures), and the
+criteria that a grader scores the reply on. To run the scenarios with and
+without the skills, build the Tessl plugin and run its evals:
+
+```bash
+python3 scripts/tessl_plugin.py /tmp/logbrew-tessl
+tessl eval run /tmp/logbrew-tessl
+```
+
+Each new release publishes the plugin and its scenarios to the Tessl registry.
 
 ## Privacy and support
 
