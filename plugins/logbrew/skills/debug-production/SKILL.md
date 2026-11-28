@@ -1,6 +1,6 @@
 ---
 name: debug-production
-description: Ask your agent why production broke. It reads the error, stack trace, logs, and trace in LogBrew and helps you fix the bug. Use when someone asks why something broke in production, why checkout or login fails, what an error or stack trace means, or to debug a crash, exception, 500 error, or error spike. Works with the LogBrew MCP server or the logbrew CLI, or from a pasted stack trace and logs.
+description: Finds why production broke in an app that sends errors to LogBrew and fixes the bug. Reads the error, stack trace, logs, and trace in LogBrew, names the cause and the affected release, proposes the smallest fix, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production crash, exception, 500 error, or error spike. Works with the LogBrew MCP server or the logbrew CLI, or from a pasted stack trace and logs of the production failure. To decide whether to keep or roll back a release, use verify-release instead.
 license: MIT
 ---
 

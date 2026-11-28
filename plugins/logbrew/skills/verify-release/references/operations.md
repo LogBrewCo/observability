@@ -1,23 +1,29 @@
-# CLI and MCP map for release checks
+# MCP map and more commands for release checks
 
-Every command here is in the help of the released `logbrew` CLI. Every
-operation is in the catalog of the hosted MCP server at
-`https://logbrew.co/mcp`. Call `search` before `execute` and use the
-input fields that its schema returns.
+The steps in SKILL.md show the CLI command of each step. Every command here
+is in the help of the released `logbrew` CLI. Every operation is in the
+catalog of the hosted MCP server at `https://logbrew.co/mcp`. Call `search`
+before `execute` and use the input fields that its schema returns.
 
-## Commands and operations by step
+## MCP operations by step
 
-| Step | CLI | MCP operation and input fields |
-| --- | --- | --- |
-| 1. List releases | `logbrew read releases --project "$PROJECT_ID" --environment production --since 24h --json` | `releases.list.v1`: `project_id`, `environment`, `service_name`, `since` |
-| 2. Record a deployment (ask first: show the command and wait for a yes) | `logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status succeeded --started-at "$STARTED_AT" --finished-at "$FINISHED_AT" --json` | Not available; the MCP server only reads |
-| 3. Compare with the previous release | `logbrew explain release "$RELEASE" --project "$PROJECT_ID" --environment production --service "$SERVICE" --json` | `releases.investigate.v5`: `project_id`, `release`, `environment`, `service_name` |
-| 4. Issues of the release | `logbrew read issues --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status unresolved --since "$DEPLOYED_AT" --json` | `issues.list.v5`: `project_id`, `release`, `environment`, `service_name`, `status`, `since` |
-| 4. First-seen release of an issue | `logbrew investigate issue "$ISSUE_ID" --occurrence first --json` | `issues.investigate.v15`: `issue_id`, `selection` |
-| 5. Error logs | `logbrew read logs --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --severity error --since "$DEPLOYED_AT" --json` | `logs.list.v1`: `project_id`, `release`, `environment`, `service_name`, `severity`, `since`, `until` |
-| 5. Error traces | `logbrew traces --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status error --since "$DEPLOYED_AT" --json` | `traces.list.v1`: `project_id`, `release`, `environment`, `service_name`, `status`, `since` |
-| 5. Event counts over time | Not available | `summary.volume.v1`: `project_id`, `since`, `until`, `release`, `environment`, `service_name`, `interval` |
-| After a fix deploys | `logbrew investigate issue "$ISSUE_ID" verify --baseline-occurrence "$OCCURRENCE_ID" --candidate-deployment "$DEPLOYMENT_ID" --json` | Not available |
+| Step | MCP operation and input fields |
+| --- | --- |
+| 1. List releases | `releases.list.v1`: `project_id`, `environment`, `service_name`, `since` |
+| 2. Record a deployment | Not available; the MCP server only reads. Use the CLI. |
+| 3. Compare with the previous release | `releases.investigate.v5`: `project_id`, `release`, `environment`, `service_name` |
+| 4. Issues of the release | `issues.list.v5`: `project_id`, `release`, `environment`, `service_name`, `status`, `since` |
+| 4. First-seen release of an issue | `issues.investigate.v15`: `issue_id`, `selection` |
+| 5. Error logs | `logs.list.v1`: `project_id`, `release`, `environment`, `service_name`, `severity`, `since`, `until` |
+| 5. Error traces | `traces.list.v1`: `project_id`, `release`, `environment`, `service_name`, `status`, `since` |
+| 5. Event counts over time | `summary.volume.v1`: `project_id`, `since`, `until`, `release`, `environment`, `service_name`, `interval` |
+
+## More CLI commands
+
+- Error traces of a release in step 5:
+  `logbrew traces --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status error --since "$DEPLOYED_AT" --json`
+- After a fix deploys (no MCP operation):
+  `logbrew investigate issue "$ISSUE_ID" verify --baseline-occurrence "$OCCURRENCE_ID" --candidate-deployment "$DEPLOYMENT_ID" --json`
 
 ## Deployment record rules
 

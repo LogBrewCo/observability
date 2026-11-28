@@ -1,22 +1,27 @@
-# CLI and MCP map for product questions
+# MCP map, more commands, and result fields for product questions
 
-Every command here is in the help of the released `logbrew` CLI. Every
-operation is in the catalog of the hosted MCP server at
-`https://logbrew.co/mcp`. Call `search` before `execute` and use the
-input fields that its schema returns.
+The steps in SKILL.md show the CLI command of each step. Every command here
+is in the help of the released `logbrew` CLI. Every operation is in the
+catalog of the hosted MCP server at `https://logbrew.co/mcp`. Call `search`
+before `execute` and use the input fields that its schema returns.
 
-## Commands and operations by step
+## MCP operations by step
 
-| Step | CLI | MCP operation and input fields |
-| --- | --- | --- |
-| 1. Events and pages | `logbrew analytics overview --project "$PROJECT_ID" --since 24h --json` | `analytics.overview.v4`: `project_id`, `since`, `until`, `top_limit` |
-| 2. Traffic sources | `logbrew analytics properties --project "$PROJECT_ID" --since 24h --json` | `analytics.properties.v3`: `project_id`, `since`, `until`, `limit` |
-| 3. Funnel by source | `logbrew analytics funnel --project "$PROJECT_ID" --since 24h --step page-view / --step page-view /signup --step interaction signup_completed --breakdown tag.utm_source --json` | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` |
-| 3. Compare sources | Not needed with `--breakdown` | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments` |
-| 3. Journeys around a page | `logbrew analytics paths following --project "$PROJECT_ID" --since 24h --anchor-kind page-view --anchor-event /signup --json` | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` |
-| 4. Returning users | `logbrew analytics retention --project "$PROJECT_ID" --since 7d --start-kind interaction --start-event signup_completed --return-kind interaction --return-event signed_in --json` | `analytics.retention.v3`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
-| 5. One example session | `logbrew read actions --session "$SESSION_ID" --project "$PROJECT_ID" --since 24h --json` | `actions.list.v1`: `project_id`, `session_id`, `since` |
-| 5. Page views of a visit | `logbrew read trace "$TRACE_ID" --project "$PROJECT_ID" --json` | `traces.investigate.v3`: `trace_id` |
+| Step | MCP operation and input fields |
+| --- | --- |
+| 1. Events and pages | `analytics.overview.v4`: `project_id`, `since`, `until`, `top_limit` |
+| 2. Traffic sources | `analytics.properties.v3`: `project_id`, `since`, `until`, `limit` |
+| 3. Funnel by source | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` |
+| 3. Compare sources | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments` (the CLI uses `--breakdown`) |
+| 3. Journeys around a page | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` |
+| 4. Returning users | `analytics.retention.v3`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
+| 5. One example session | `actions.list.v1`: `project_id`, `session_id`, `since` |
+| 5. Page views of a visit | `traces.investigate.v3`: `trace_id` |
+
+## More CLI commands
+
+- The pages that users open after a page in step 3:
+  `logbrew analytics paths following --project "$PROJECT_ID" --since 24h --anchor-kind page-view --anchor-event /signup --json`
 
 ## Read the detail object
 

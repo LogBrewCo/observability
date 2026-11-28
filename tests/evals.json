@@ -41,7 +41,7 @@
     "id": "debug-what-broke-stops",
     "skill": "debug-production",
     "prompt": "Login has failed in production since the last deploy. What broke?",
-    "description_terms": ["login fails", "helps you fix"],
+    "description_terms": ["login fails", "fixes the bug"],
     "steps": [
       "Do not change any file before the person says yes",
       "Find the failing issue",
