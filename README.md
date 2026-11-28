@@ -134,7 +134,8 @@ python3 scripts/tessl_plugin.py /tmp/logbrew-tessl
 tessl eval run /tmp/logbrew-tessl
 ```
 
-Each new release publishes the plugin and its scenarios to the Tessl registry.
+To publish a new version with its scenarios to the Tessl registry, sign in
+with `tessl login` and run `scripts/publish-tessl.sh`.
 
 ## Privacy and support
 
