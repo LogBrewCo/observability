@@ -24,16 +24,13 @@ Other clients: add the URL as a remote (HTTP) MCP server. See
 
 ## Tools
 
-The server has 2 tools:
+The server has 1 tool for each operation. The tool name is the operation
+name without its version, with `_` in place of each `.`. For example, the
+`issues_list` tool runs `issues.list`.
 
-- `search` finds read operations and returns the input and output schema of
-  1 operation.
-- `execute` runs 1 operation that `search` found.
-
-Call `search` before the first `execute` of each operation. Use the input
-fields from the returned schema. Omit an optional field; do not send `null`.
-If `search` returns a newer version of an operation in this table, use the
-newer version and check its schema.
+A tool runs the newest version of its operation. If the version in this table
+is older, use the input fields from the tool's input schema. Omit an optional
+field; do not send `null`.
 
 ## Operations by step
 

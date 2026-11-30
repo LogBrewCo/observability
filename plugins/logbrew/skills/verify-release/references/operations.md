@@ -2,8 +2,9 @@
 
 The steps in SKILL.md show the CLI command of each step. Every command here
 is in the help of the released `logbrew` CLI. Every operation is in the
-catalog of the hosted MCP server at `https://logbrew.co/mcp`. Call `search`
-before `execute` and use the input fields that its schema returns.
+catalog of the hosted MCP server at `https://logbrew.co/mcp`. Call the tool
+named after the operation without its version, such as `issues_list` for
+`issues.list.v5`, and use the input fields of its schema.
 
 ## MCP operations by step
 
