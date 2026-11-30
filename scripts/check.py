@@ -6,9 +6,11 @@ The checks are deterministic and make no model calls:
 - Skill frontmatter follows the Agent Skills format.
 - Plugin and marketplace manifests parse and point at existing paths.
 - The Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests match the
-  Claude Code plugin in name, version, description, and MCP server URL.
+  Claude Code plugin in name, version, and MCP server URL, and all but the
+  Agent Plugins manifest in description.
 - The Claude and OpenAI directory fields point at existing files and stay
-  within the directory limits.
+  within the directory limits. The OpenAI text mentions no pricing, and each
+  review case names only tools the MCP server lists.
 - Every relative Markdown link resolves.
 - Every `logbrew` command in a skill parses against the help of the
   installed CLI (set LOGBREW_BIN to use another binary).
@@ -192,6 +194,9 @@ def check_other_manifests(plugin: dict) -> None:
         "plugins/logbrew/.antigravity-plugin/plugin.json": antigravity,
     }.items():
         for key in ("name", "version", "description"):
+            # The OpenAI directory reads plugin.json and allows no pricing in its description.
+            if key == "description" and path == "plugins/logbrew/plugin.json":
+                continue
             if manifest.get(key) != plugin.get(key):
                 fail(f"{path}: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
     if not any(entry.get("name") == plugin.get("name") and entry.get("source") == "plugins/logbrew"
@@ -277,6 +282,8 @@ def check_openai_review(openai: dict) -> None:
     cases, and the plugin guidelines forbid pricing and promotions in the
     listing text."""
     ui = openai.get("interface", {})
+    if PRICING_RE.search(load_json(PLUGIN / "plugin.json").get("description", "")):
+        fail("plugins/logbrew/plugin.json: description must not mention pricing or promotions")
     for key in ("shortDescription", "longDescription"):
         if PRICING_RE.search(ui.get(key, "")):
             fail(f"plugins/logbrew/plugin.json: interface.{key} must not mention pricing or promotions")
@@ -474,12 +481,14 @@ def check_operations(path: Path, text: str, catalog: dict[str, set[str]]) -> Non
 
 
 def check_review_operations(catalog: dict[str, set[str]]) -> None:
-    """Each positive OpenAI review case names only operations the catalog has."""
+    """Each positive OpenAI review case names only tools the MCP server lists:
+    one per catalog operation family, named after the family with _ for each ."""
+    tools = {re.sub(r"\.v[0-9]+$", "", operation).replace(".", "_") for operation in catalog}
     openai = load_json(PLUGIN / "plugin.json").get("extensions", {}).get("com.openai", {})
     for case in openai.get("review", {}).get("test_cases", {}).get("positive", []):
-        for operation in re.findall(r"[a-z_]+(?:\.[a-z_]+)+\.v[0-9]+", case.get("tools_triggered", "")):
-            if operation not in catalog:
-                fail(f"plugins/logbrew/plugin.json: review case names {operation}, which is not in the catalog")
+        for tool in case.get("tools_triggered", "").split(","):
+            if tool.strip() not in tools:
+                fail(f"plugins/logbrew/plugin.json: review case names {tool.strip()!r}, which is not an MCP tool")
 
 
 # Writes

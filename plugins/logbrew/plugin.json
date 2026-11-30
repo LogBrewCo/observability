@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "logbrew",
-  "version": "0.3.6",
-  "description": "Error tracking, logs, APM, and product analytics your AI agent can read. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
+  "version": "0.3.7",
+  "description": "Error tracking, logs, APM, and product analytics your AI agent can read. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
   "author": {
     "name": "LogBrew",
     "email": "support@logbrew.co",
@@ -60,52 +60,54 @@
             {
               "description": "List the open errors in a project.",
               "prompt": "What errors is my LogBrew project seeing right now?",
-              "tools_triggered": "search, execute (projects.list.v2, issues.list.v8)",
+              "tools_triggered": "projects_list, issues_list",
               "expected_behavior": "Lists the projects the user approved, then the open issues in the demo project. The list shows PaymentGatewayUnavailable with its event count, severity, and last seen time."
             },
             {
               "description": "Explain an error with its stack trace and likely cause.",
               "prompt": "Why is checkout failing? Show me the stack trace and the likely cause.",
-              "tools_triggered": "search, execute (issues.list.v8, issues.investigate.v18)",
+              "tools_triggered": "issues_list, issues_investigate",
               "expected_behavior": "Opens the PaymentGatewayUnavailable issue from release checkout-web@1.4.2. Shows the stack trace with confirmOrder in the order service, explains that the payment provider returned HTTP 503, and suggests a fix."
             },
             {
               "description": "Read the logs around a failure.",
               "prompt": "Show me the error logs from the failed checkout.",
-              "tools_triggered": "search, execute (logs.list.v1)",
+              "tools_triggered": "logs_list",
               "expected_behavior": "Lists the error logs for POST /checkout/confirm, including the log that says payment confirmation failed because the provider returned HTTP 503."
             },
             {
               "description": "Find the slow step in a request trace.",
               "prompt": "Why was the checkout confirm request so slow?",
-              "tools_triggered": "search, execute (traces.list.v1, traces.investigate.v3)",
+              "tools_triggered": "traces_list, traces_investigate",
               "expected_behavior": "Finds the POST /checkout/confirm trace, which took 1,842 ms, and shows its spans. Points to PaymentGateway.capturePayment as the failing step inside CheckoutService.confirmOrder."
             },
             {
               "description": "See what a user did before an error.",
               "prompt": "What did the user do in the app before checkout failed?",
-              "tools_triggered": "search, execute (actions.list.v1)",
+              "tools_triggered": "actions_list",
               "expected_behavior": "Lists the user's recorded product actions in order: checkout.view succeeded, then checkout.submit failed."
             }
           ],
           "negative": [
             {
-              "description": "A general question with no link to the user's app or its errors.",
+              "description": "A general question with no link to the user's app or its errors. LogBrew holds only the user's own errors, logs, traces, and product analytics, so it has no weather data. Expected: no LogBrew tool runs, and the assistant answers without the plugin or says it cannot check the weather.",
               "prompt": "What is the weather in Paris tomorrow?"
             },
             {
-              "description": "A coding request that needs no production data.",
+              "description": "A coding request that needs no production data. Writing a generic function reads nothing from LogBrew. Expected: no LogBrew tool runs, and the assistant writes the function itself.",
               "prompt": "Write a Python function that reverses a string."
             },
             {
-              "description": "A request for another product's account data.",
+              "description": "A request for another product's account data. LogBrew cannot read email. Expected: no LogBrew tool runs, and the assistant says LogBrew has no access to email.",
               "prompt": "Show me my unread emails from today."
             }
           ]
-        }
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, traces, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
+        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, traces, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. Each LogBrew action is its own tool, such as issues_list or traces_investigate. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
       }
     }
   }
