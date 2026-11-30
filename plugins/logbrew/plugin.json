@@ -33,7 +33,7 @@
       "interface": {
         "displayName": "LogBrew",
         "shortDescription": "Find and fix production bugs",
-        "longDescription": "LogBrew is error tracking, logs, APM, and product analytics in one tool. The generous free tier includes 100k errors and 50 GB of logs a month, with no card needed.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking to an app, read product analytics, and check whether a release is safe.\n\nLogBrew reads only the projects you approve when you sign in.",
+        "longDescription": "LogBrew is error tracking, logs, APM, and product analytics in one tool.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking to an app, read product analytics, and check whether a release is safe.\n\nLogBrew reads only the projects you approve when you sign in.",
         "developerName": "LogBrew",
         "category": "Developer Tools",
         "capabilities": [
@@ -53,6 +53,59 @@
         ],
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the open errors in a project.",
+              "prompt": "What errors is my LogBrew project seeing right now?",
+              "tools_triggered": "search, execute (projects.list.v2, issues.list.v8)",
+              "expected_behavior": "Lists the projects the user approved, then the open issues in the demo project. The list shows PaymentGatewayUnavailable with its event count, severity, and last seen time."
+            },
+            {
+              "description": "Explain an error with its stack trace and likely cause.",
+              "prompt": "Why is checkout failing? Show me the stack trace and the likely cause.",
+              "tools_triggered": "search, execute (issues.list.v8, issues.investigate.v18)",
+              "expected_behavior": "Opens the PaymentGatewayUnavailable issue from release checkout-web@1.4.2. Shows the stack trace with confirmOrder in the order service, explains that the payment provider returned HTTP 503, and suggests a fix."
+            },
+            {
+              "description": "Read the logs around a failure.",
+              "prompt": "Show me the error logs from the failed checkout.",
+              "tools_triggered": "search, execute (logs.list.v1)",
+              "expected_behavior": "Lists the error logs for POST /checkout/confirm, including the log that says payment confirmation failed because the provider returned HTTP 503."
+            },
+            {
+              "description": "Find the slow step in a request trace.",
+              "prompt": "Why was the checkout confirm request so slow?",
+              "tools_triggered": "search, execute (traces.list.v1, traces.investigate.v3)",
+              "expected_behavior": "Finds the POST /checkout/confirm trace, which took 1,842 ms, and shows its spans. Points to PaymentGateway.capturePayment as the failing step inside CheckoutService.confirmOrder."
+            },
+            {
+              "description": "See what a user did before an error.",
+              "prompt": "What did the user do in the app before checkout failed?",
+              "tools_triggered": "search, execute (actions.list.v1)",
+              "expected_behavior": "Lists the user's recorded product actions in order: checkout.view succeeded, then checkout.submit failed."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general question with no link to the user's app or its errors.",
+              "prompt": "What is the weather in Paris tomorrow?"
+            },
+            {
+              "description": "A coding request that needs no production data.",
+              "prompt": "Write a Python function that reverses a string."
+            },
+            {
+              "description": "A request for another product's account data.",
+              "prompt": "Show me my unread emails from today."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, traces, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
       }
     }
   }
