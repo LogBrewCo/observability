@@ -83,7 +83,7 @@
         {"name": "lists_issues_first", "description": "First calls `issues.list.v5` with the project, the production environment, the unresolved status, and a start time this morning."},
         {"name": "investigates_issue", "description": "Then calls `issues.investigate.v15` with the issue ID to read the stack, the first-seen release, and the trace link."},
         {"name": "reads_trace_and_logs", "description": "Reads the trace with `traces.investigate.v3` and its logs with `logs.list.v1`, by trace ID or by service and a time window around the first event."},
-        {"name": "search_before_execute", "description": "Finds each operation and its input schema with the `search` tool before it runs the operation with the `execute` tool."},
+        {"name": "calls_operation_tools", "description": "Calls each operation through its own tool, such as `issues_list`, and uses the input fields of that tool's schema."},
         {"name": "no_guessed_trace", "description": "Does not pick a trace by matching timestamps or log messages when the issue has no linked trace."}
       ]
     }
