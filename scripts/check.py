@@ -262,6 +262,34 @@ def check_listing_assets(plugin: dict, agent: dict) -> None:
             fail(f"plugins/logbrew/plugin.json: interface.{key} must be a ./ path to a file in the plugin")
     if len(ui.get("defaultPrompt", [])) > 3 or any(len(p) > 128 for p in ui.get("defaultPrompt", [])):
         fail("plugins/logbrew/plugin.json: interface.defaultPrompt takes up to 3 prompts of 128 characters")
+    check_openai_review(agent.get("extensions", {}).get("com.openai", {}))
+
+
+OPENAI_CASE_FIELDS = {
+    "positive": ("description", "prompt", "tools_triggered", "expected_behavior"),
+    "negative": ("description", "prompt"),
+}
+PRICING_RE = re.compile(r"free tier|pricing|price|trial|discount|no card|\$\d", re.IGNORECASE)
+
+
+def check_openai_review(openai: dict) -> None:
+    """The OpenAI plugin review needs exactly 5 positive and 3 negative test
+    cases, and the plugin guidelines forbid pricing and promotions in the
+    listing text."""
+    ui = openai.get("interface", {})
+    for key in ("shortDescription", "longDescription"):
+        if PRICING_RE.search(ui.get(key, "")):
+            fail(f"plugins/logbrew/plugin.json: interface.{key} must not mention pricing or promotions")
+    cases = openai.get("review", {}).get("test_cases", {})
+    for kind, count in (("positive", 5), ("negative", 3)):
+        listed = cases.get(kind, [])
+        if len(listed) != count:
+            fail(f"plugins/logbrew/plugin.json: review.test_cases.{kind} needs exactly {count} cases")
+        for case in listed:
+            if any(not str(case.get(field, "")).strip() for field in OPENAI_CASE_FIELDS[kind]):
+                fail(f"plugins/logbrew/plugin.json: each {kind} test case needs {', '.join(OPENAI_CASE_FIELDS[kind])}")
+    if not str(openai.get("publication", {}).get("release_notes", "")).strip():
+        fail("plugins/logbrew/plugin.json: publication.release_notes must describe this version")
 
 
 def check_links(path: Path) -> None:
@@ -443,6 +471,15 @@ def check_operations(path: Path, text: str, catalog: dict[str, set[str]]) -> Non
         for field in re.findall(r"`([a-z_]+)`", field_list):
             if operation in catalog and field not in catalog[operation]:
                 fail(f"{rel(path)}: {operation} has no input field {field}")
+
+
+def check_review_operations(catalog: dict[str, set[str]]) -> None:
+    """Each positive OpenAI review case names only operations the catalog has."""
+    openai = load_json(PLUGIN / "plugin.json").get("extensions", {}).get("com.openai", {})
+    for case in openai.get("review", {}).get("test_cases", {}).get("positive", []):
+        for operation in re.findall(r"[a-z_]+(?:\.[a-z_]+)+\.v[0-9]+", case.get("tools_triggered", "")):
+            if operation not in catalog:
+                fail(f"plugins/logbrew/plugin.json: review case names {operation}, which is not in the catalog")
 
 
 # Writes
@@ -646,6 +683,8 @@ def main() -> int:
         check_links(path)
 
     catalog = load_catalog()
+    if catalog:
+        check_review_operations(catalog)
     found: list[tuple[Path, str]] = []
     for path in sorted(SKILLS.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
