@@ -125,3 +125,26 @@ jobs:
             name="$(basename "$skill")"
             diff -r "$skill" ".agents/skills/$name"
           done
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fuzz the check.py parsers for 2 minutes
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/fuzz-venv"
+          "$RUNNER_TEMP/fuzz-venv/bin/python" -m pip install --require-hashes --no-deps -r tests/fuzz-requirements.txt
+          corpus="$RUNNER_TEMP/fuzz-corpus"
+          mkdir -p "$corpus"
+          for skill in plugins/logbrew/skills/*/; do
+            cp "$skill/SKILL.md" "$corpus/$(basename "$skill").md"
+          done
+          "$RUNNER_TEMP/fuzz-venv/bin/python" tests/fuzz_check.py "$corpus" -max_total_time=120 -rss_limit_mb=2048

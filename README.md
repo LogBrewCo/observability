@@ -123,6 +123,16 @@ field is in the published operation catalog. It makes no model calls. CI runs it
 against the newest CLI release on every pull request, with the plugin
 validators of Claude Code, Cursor, Gemini CLI, and Antigravity.
 
+[`tests/fuzz_check.py`](tests/fuzz_check.py) fuzzes the Markdown, command, and
+CLI help parsers in `check.py` with [Atheris](https://github.com/google/atheris).
+CI runs it for 2 minutes on every pull request, with the skill files as seeds.
+Atheris has wheels for Linux x86-64 only:
+
+```bash
+python3 -m pip install --require-hashes --no-deps -r tests/fuzz-requirements.txt
+python3 tests/fuzz_check.py CORPUS_DIR -max_total_time=60
+```
+
 Each eval case is a prompt with the steps, commands, and operations that the
 skill must give for it. Each case also holds a scenario that a model runs: the
 setup, an optional app from [`tests/fixtures`](tests/fixtures), and the
