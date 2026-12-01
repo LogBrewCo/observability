@@ -1,6 +1,6 @@
 {
   "name": "logbrew",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Error tracking, logs, APM, and product analytics your AI agent can read. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
   "mcpServers": {
     "logbrew": {

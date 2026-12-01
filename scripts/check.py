@@ -295,6 +295,8 @@ def check_openai_review(openai: dict) -> None:
         for case in listed:
             if any(not str(case.get(field, "")).strip() for field in OPENAI_CASE_FIELDS[kind]):
                 fail(f"plugins/logbrew/plugin.json: each {kind} test case needs {', '.join(OPENAI_CASE_FIELDS[kind])}")
+    if not str(openai.get("review", {}).get("demo_recording_url", "")).startswith("https://"):
+        fail("plugins/logbrew/plugin.json: review.demo_recording_url must be an https link to the review video")
     if not str(openai.get("publication", {}).get("release_notes", "")).strip():
         fail("plugins/logbrew/plugin.json: publication.release_notes must describe this version")
 
