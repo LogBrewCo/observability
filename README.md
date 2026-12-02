@@ -22,26 +22,26 @@ steps with the stack traces, logs, and counts that you give it.
 Any agent that reads skills:
 
 ```bash
-npx skills add LogBrewCo/skills
+npx skills add LogBrewCo/observability
 ```
 
 Claude Code, with the skills and the LogBrew MCP server in 1 plugin:
 
 ```text
-/plugin install logbrew --marketplace LogBrewCo/skills
+/plugin install logbrew --marketplace LogBrewCo/observability
 ```
 
 On Claude Code versions before 2.1.275, add the marketplace first:
 
 ```text
-/plugin marketplace add LogBrewCo/skills
+/plugin marketplace add LogBrewCo/observability
 /plugin install logbrew@logbrew
 ```
 
 Codex, with the skills and the LogBrew MCP server in 1 plugin:
 
 ```bash
-codex plugin marketplace add LogBrewCo/skills
+codex plugin marketplace add LogBrewCo/observability
 ```
 
 Then enter `/plugins` in Codex and install **LogBrew**.
@@ -49,7 +49,7 @@ Then enter `/plugins` in Codex and install **LogBrew**.
 Gemini CLI, with the skills and the LogBrew MCP server in 1 extension:
 
 ```bash
-gemini extensions install https://github.com/LogBrewCo/skills
+gemini extensions install https://github.com/LogBrewCo/observability
 ```
 
 Then run `/mcp auth logbrew` in Gemini CLI to sign in.
@@ -57,7 +57,7 @@ Then run `/mcp auth logbrew` in Gemini CLI to sign in.
 Antigravity, with the skills and the LogBrew MCP server in 1 plugin:
 
 ```bash
-agy plugin install https://github.com/LogBrewCo/skills/tree/main/plugins/logbrew
+agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/logbrew
 ```
 
 Then enter `/plugin` in Antigravity, expand **logbrew** under Installed, and
@@ -156,7 +156,7 @@ issue, it shows you the exact command or change and waits for your yes. The
 MCP server reads only the projects that you approve. Read the
 [LogBrew privacy policy](https://logbrew.co/privacy).
 For help, email [support@logbrew.co](mailto:support@logbrew.co) or
-[open an issue](https://github.com/LogBrewCo/skills/issues).
+[open an issue](https://github.com/LogBrewCo/observability/issues).
 
 ## License
 

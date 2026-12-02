@@ -8,7 +8,7 @@
     "email": "support@logbrew.co"
   },
   "homepage": "https://logbrew.co",
-  "repository": "https://github.com/LogBrewCo/skills",
+  "repository": "https://github.com/LogBrewCo/observability",
   "license": "MIT",
   "keywords": [
     "debugging",

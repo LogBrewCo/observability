@@ -44,4 +44,4 @@ jobs:
           scripts/gemini-extension.sh "$archive"
           gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$tag" \
-            --notes "The LogBrew skills and the hosted LogBrew MCP server. Install the Gemini CLI extension with \`gemini extensions install https://github.com/LogBrewCo/skills\`."
+            --notes "The LogBrew skills and the hosted LogBrew MCP server. Install the Gemini CLI extension with \`gemini extensions install https://github.com/LogBrewCo/observability\`."
