@@ -8,6 +8,8 @@ The checks are deterministic and make no model calls:
 - The Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests match the
   Claude Code plugin in name, version, and MCP server URL, and all but the
   Agent Plugins manifest in description.
+- The MiniMax manifest matches the Claude Code plugin in name and version and
+  lists every skill.
 - The Claude and OpenAI directory fields point at existing files and stay
   within the directory limits. The OpenAI text mentions no pricing, and each
   review case names only tools the MCP server lists.
@@ -215,6 +217,7 @@ def check_other_manifests(plugin: dict) -> None:
         fail("plugins/logbrew/plugin.json: Kiro needs keywords and an author name")
     check_listing_assets(plugin, agent)
     check_antigravity(antigravity)
+    check_minimax(plugin)
     if agent_mcp.get("$schema") != AGENT_PLUGINS + "mcp.schema.json" or set(agent_mcp) != {"$schema", "mcpServers"}:
         fail(f"plugins/logbrew/mcp.json: needs only $schema {AGENT_PLUGINS}mcp.schema.json and mcpServers")
     for name, server in agent_mcp.get("mcpServers", {}).items():
@@ -238,6 +241,36 @@ def check_antigravity(manifest: dict) -> None:
         fail(f"{path}: logo must be a file in the plugin")
     if not 1 <= len(manifest.get("suggestedPrompts", [])) <= 3:
         fail(f"{path}: suggestedPrompts takes 1 to 3 prompts")
+
+
+MINIMAX_CATEGORIES = {"Office", "Studio", "Design & Sites", "Code", "Business", "Sales", "Productivity",
+                      "Science & Healthcare", "Education", "Other"}
+
+
+def check_minimax(plugin: dict) -> None:
+    """The MiniMax plugin marketplace reads .minimax-plugin/plugin.json: a fixed
+    category, up to 3 example queries, a png icon, and a path to every skill.
+    MCP servers that need sign-in go through a MiniMax connector instead, so
+    the manifest lists none."""
+    path = "plugins/logbrew/.minimax-plugin/plugin.json"
+    manifest = load_json(PLUGIN / ".minimax-plugin" / "plugin.json")
+    if manifest.get("schemaVersion") != 1:
+        fail(f"{path}: schemaVersion must be 1")
+    for key in ("name", "version"):
+        if manifest.get(key) != plugin.get(key):
+            fail(f"{path}: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
+    icon = manifest.get("icon", "")
+    if ".." in icon or not icon.endswith(".png") or not (PLUGIN / icon).is_file():
+        fail(f"{path}: icon must be a .png file in the plugin")
+    if manifest.get("category") not in MINIMAX_CATEGORIES:
+        fail(f"{path}: category must be one of {', '.join(sorted(MINIMAX_CATEGORIES))}")
+    if not 0 <= len(manifest.get("exampleQueries", [])) <= 3:
+        fail(f"{path}: exampleQueries takes up to 3 queries")
+    if manifest.get("apps") != [] or manifest.get("mcpServers") != []:
+        fail(f"{path}: apps and mcpServers must be empty lists")
+    skills = sorted(f"skills/{p.name}/SKILL.md" for p in SKILLS.iterdir() if p.is_dir())
+    if manifest.get("skills") != skills:
+        fail(f"{path}: skills must list {', '.join(skills)}")
 
 
 # Links

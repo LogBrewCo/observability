@@ -117,7 +117,8 @@ plugins/logbrew/skills/
 `python3 scripts/check.py` checks the skill format, the links, and the eval
 cases in [`tests/evals.json`](tests/evals.json). It checks that the Claude
 Code, Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests agree on
-the name, version, and MCP server. It also checks that every `logbrew` command
+the name, version, and MCP server, and that the MiniMax manifest has the same
+name and version and lists every skill. It also checks that every `logbrew` command
 matches the help of the installed CLI, and that every MCP operation and input
 field is in the published operation catalog. It makes no model calls. CI runs it
 against the newest CLI release on every pull request, with the plugin
