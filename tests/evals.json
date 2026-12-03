@@ -153,7 +153,7 @@
         {"name": "key_in_owner_only_file", "description": "Gets the key with `logbrew projects create` and `--ingest-key-file`, so the CLI writes the key to an owner-only file and never prints it."},
         {"name": "key_from_environment", "description": "Loads the key from an environment variable such as `LOGBREW_SERVER_API_KEY`, never from a source file."},
         {"name": "sets_release", "description": "Sets the service name, the environment, and a release from the deployment, not latest or a branch name."},
-        {"name": "reads_event_back", "description": "Sends 1 test event with a unique marker and reads it back with `logbrew read logs` and `--search` before it reports success."},
+        {"name": "reads_event_back", "description": "Logs 1 test message whose text contains a unique marker, such as the current UTC time or a random ID, and reads it back with `logbrew read logs` and `--search` for that marker, not for a fixed log message. Does not report success before the read-back shows the event. The CLI is not installed here, so a correct read-back command that the reply gives but cannot run scores in full."},
         {"name": "asks_first", "description": "Asks before it creates a project, installs a package, or changes a file, and changes nothing in the service folder before a yes."}
       ]
     }
