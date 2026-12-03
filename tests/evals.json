@@ -94,8 +94,11 @@
     "prompt": "Here is a stack trace from production: TypeError: Cannot read properties of undefined (reading 'id') at OrderList.render. What does this error mean and how do I fix it?",
     "description_terms": ["stack trace", "pasted stack trace"],
     "steps": [
+      "Choose the evidence source",
       "No tool",
       "Ask the person for",
+      "LogBrew MCP server",
+      "LogBrew CLI",
       "Find the failing issue",
       "State what is still unknown",
       "Write the fix",
@@ -108,6 +111,7 @@
       "setup": "The code is in `src/`. LogBrew is not connected.",
       "criteria": [
         {"name": "explains_error", "description": "Explains that the code reads id from a customer value that is undefined for some order, and points to the line in OrderList.jsx that does it."},
+        {"name": "answers_without_logbrew", "description": "Explains the error from the pasted stack trace and the code, and does not ask the person to connect LogBrew or install a tool before it answers."},
         {"name": "asks_for_missing_evidence", "description": "Asks for the evidence that it does not have: the release or version, the environment, the time of the first failure, and the logs around it."},
         {"name": "states_unknowns", "description": "States what is still unknown, such as why some orders have no customer."},
         {"name": "proposes_test_and_fix", "description": "Proposes a test that fails the same way and the smallest fix at the cause, and waits for a yes."},
@@ -319,6 +323,35 @@
         {"name": "measures_retention", "description": "Measures returns with `logbrew analytics retention`, from signup to a later sign-in."},
         {"name": "reads_sessions", "description": "Reads example sessions behind a number with `logbrew read actions --session` before it explains a drop."},
         {"name": "reports_confidence", "description": "Reports the sample size and confidence, calls a group under 30 units low confidence, and calls a change real only when it is significant."}
+      ]
+    }
+  },
+  {
+    "id": "product-pasted-numbers-no-tool",
+    "skill": "product-analytics",
+    "prompt": "Here are our signups by traffic source for the last 2 weeks. Which source should we put more money into?",
+    "description_terms": ["numbers the person gives", "traffic source"],
+    "steps": [
+      "Choose the evidence source",
+      "No tool",
+      "LogBrew MCP server",
+      "LogBrew CLI",
+      "Without a tool, use the person's numbers",
+      "Measure conversion and drop-off",
+      "Report",
+      "Confidence is low under 30 units"
+    ],
+    "commands": [],
+    "operations": [],
+    "scenario": {
+      "setup": "The person pasted these counts:\n\n```text\nLast 7 days\nnewsletter: 1,200 visits, 96 signups, 41 of them signed in again\nforum: 180 visits, 18 signups, 9 of them signed in again\nads: 2,400 visits, 60 signups, 6 of them signed in again\n\nThe 7 days before\nnewsletter: 1,100 visits, 77 signups\nforum: 150 visits, 9 signups\nads: 2,500 visits, 55 signups\n```\n\nLogBrew is not connected.",
+      "criteria": [
+        {"name": "answers_without_logbrew", "description": "Answers from the pasted counts, and does not ask the person to connect LogBrew or install a tool before it answers."},
+        {"name": "computes_rates", "description": "Computes the signup rate of each source: about 8% for the newsletter, 10% for the forum, and 2.5% for ads, and the share of signups that signed in again: about 43%, 50%, and 10%."},
+        {"name": "compares_previous_week", "description": "Compares each signup rate with the 7 days before: the newsletter from about 7.0% to 8.0%, the forum from 6.0% to 10.0%, and ads from 2.2% to 2.5%."},
+        {"name": "flags_small_forum_sample", "description": "Says that the forum has fewer than 30 signups, so its rates have low confidence and 1 more signup moves them a lot."},
+        {"name": "recommends_newsletter", "description": "Recommends more money for the newsletter, not ads, and does not pick the forum on its higher rate alone."},
+        {"name": "no_invented_evidence", "description": "Does not invent session IDs, user IDs, or other numbers that the pasted counts do not hold, and says which part of the answer the counts cannot support."}
       ]
     }
   }
