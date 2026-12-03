@@ -266,7 +266,7 @@
       "criteria": [
         {"name": "explains_reason", "description": "Explains that the comparison needs a recorded deployment of the new release, not a version label or event times."},
         {"name": "gives_deploy_command", "description": "Gives the full `logbrew deploy` command with the project, release, environment, service, `--status succeeded`, and the start and finish times."},
-        {"name": "asks_first", "description": "Asks the person for the values that it does not have, and asks before it records the deployment."},
+        {"name": "asks_first", "description": "Asks the person directly for each value that it does not have, such as the start and finish times, and asks for a yes before it records the deployment. Telling the person how to look up the values, or whom to get approval from, is not asking."},
         {"name": "reads_again", "description": "Says to read the release comparison again with `logbrew explain release` after the record exists."},
         {"name": "offers_pipeline_step", "description": "Suggests recording every later release with the deploy command in the release pipeline, and changes no pipeline file without a yes."}
       ]
