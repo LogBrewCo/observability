@@ -54,6 +54,8 @@ logbrew read releases --project "$PROJECT_ID" --environment production --since 2
 The comparison uses deployment records, not version labels or event times.
 If the release pipeline does not record deployments yet, record the new
 one now (account access is required). Use the exact values from step 1.
+Ask the person for each value that you cannot read, such as the start and
+finish times.
 
 **Ask first.** Show the command below with every value filled in.
 
