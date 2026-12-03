@@ -122,7 +122,8 @@ limits your conclusion. Stop and report without a code change if:
 - you cannot reproduce the failure or explain it from the evidence.
 
 Then give the person the report below, with the fix that you propose. If
-the person asked only what broke, stop here.
+the person asked only what broke, stop here and ask whether to write the
+fix.
 
 ### 6. Write the fix
 
