@@ -158,8 +158,8 @@ Read the verify `status`:
 | `unavailable` | LogBrew could not read the evidence. Check again later. |
 
 Change the issue status only when the person asks. **Ask first** and show
-the command, for example `logbrew resolve "$ISSUE_ID" --json`. Archiving
-an issue is not a fix.
+the command or tool call, for example `logbrew resolve "$ISSUE_ID" --json`
+or `issues.resolve.v1` with `issue_id`. Archiving an issue is not a fix.
 
 ## Report
 
