@@ -81,7 +81,7 @@ Use 1 of these:
 
 - **MCP server.** The Claude Code plugin adds it. In other clients, add
   `https://logbrew.co/mcp` as a remote (HTTP) MCP server and sign in.
-  The connection reads only the projects that you approve. See
+  The connection works only on the projects that you approve. See
   [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
 - **CLI.** Install it with `npm install -g logbrew-cli@latest`, or with Homebrew
   run `brew trust --formula LogBrewCo/tap/logbrew` and then
@@ -153,7 +153,8 @@ with `tessl login` and run `scripts/publish-tessl.sh`.
 The skills send nothing on their own. Before a skill creates a project or
 key, installs a package, edits a file, records a deployment, or changes an
 issue, it shows you the exact command or change and waits for your yes. The
-MCP server reads only the projects that you approve. Read the
+MCP server works only on the projects that you approve. It changes data only
+with the `write` scope, which you can decline when you sign in. Read the
 [LogBrew privacy policy](https://logbrew.co/privacy).
 For help, email [support@logbrew.co](mailto:support@logbrew.co) or
 [open an issue](https://github.com/LogBrewCo/observability/issues).

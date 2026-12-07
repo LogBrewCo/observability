@@ -18,6 +18,7 @@ The checks are deterministic and make no model calls:
   installed CLI (set LOGBREW_BIN to use another binary).
 - Every MCP operation and listed input field exists in the published
   operation catalog (set MCP_CATALOG to a local file to skip the download).
+  A write operation of the catalog needs "Ask first", like a write command.
 - Every `logbrew` command is a known read or write. Every write, every other
   shell command in a SKILL.md, and every "Run the ... command" step sits in
   a step or table row that says "Ask first", and each skill with a write
@@ -488,7 +489,8 @@ def download(url: str) -> str:
         return result.stdout
 
 
-def load_catalog() -> dict[str, set[str]]:
+def load_catalog() -> tuple[dict[str, set[str]], frozenset[str]]:
+    """Return the input fields of each catalog operation, and the write operations."""
     source = os.environ.get("MCP_CATALOG")
     try:
         if source:
@@ -498,11 +500,17 @@ def load_catalog() -> dict[str, set[str]]:
         catalog = json.loads(raw)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         fail(f"cannot read the MCP operation catalog: {error}")
-        return {}
-    return {
+        return {}, frozenset()
+    operations = catalog.get("operations", [])
+    fields = {
         operation["id"]: set(operation.get("input_schema", {}).get("properties", {}))
-        for operation in catalog.get("operations", [])
+        for operation in operations
     }
+    writes = frozenset(
+        operation["id"] for operation in operations
+        if operation.get("info", {}).get("permission") == "write"
+    )
+    return fields, writes
 
 
 def check_operations(path: Path, text: str, catalog: dict[str, set[str]]) -> None:
@@ -556,7 +564,10 @@ SEEDED_WRITES = (
     ("### 4. Install\n\n1. Run the install command from step 2.\n", True, 1),
     ("| Step | CLI |\n| ask first | `logbrew deploy d --json` |\n| 2 | `logbrew resolve i --json` |\n", False, 1),
     ("Run `logbrew delete project p --json`.\n", False, 1),
+    ("| 7 | `issues.resolve.v1` | `issue_id` |\n", False, 1),
+    ("| 7. Ask first | `issues.resolve.v1` | `issue_id` |\n", False, 0),
 )
+SEEDED_WRITE_OPERATIONS = frozenset({"issues.resolve.v1"})
 
 
 def command_kind(command: str) -> str | None:
@@ -569,8 +580,11 @@ def command_kind(command: str) -> str | None:
     return None
 
 
-def unasked_writes(text: str, skill_file: bool) -> tuple[list[str], int]:
-    """Return the writes that no "Ask first" covers, and the number of writes."""
+def unasked_writes(
+    text: str, skill_file: bool, write_operations: frozenset[str] = frozenset()
+) -> tuple[list[str], int]:
+    """Return the writes that no "Ask first" covers, and the number of writes.
+    A write is a write command, or a write operation of the MCP catalog."""
     problems: list[str] = []
     writes = 0
     section = ""
@@ -590,6 +604,7 @@ def unasked_writes(text: str, skill_file: bool) -> tuple[list[str], int]:
                 found.append(f"write: {stripped}")
         elif fence is None:
             found.extend(re.findall(r"`(logbrew [^`]+)`", line))
+            found.extend(f"write: {op}" for op in OPERATION_RE.findall(line) if op in write_operations)
             if skill_file and RUN_STEP_RE.search(line):
                 found.append(f"write: {RUN_STEP_RE.search(line).group(0)}")
         context = line if stripped.startswith("|") else f"{section} {line}"
@@ -605,11 +620,12 @@ def unasked_writes(text: str, skill_file: bool) -> tuple[list[str], int]:
     return problems, writes
 
 
-def check_writes() -> None:
+def check_writes(write_operations: frozenset[str]) -> None:
     for skill_dir in sorted(p for p in SKILLS.iterdir() if p.is_dir()):
         total = 0
         for path in sorted(skill_dir.rglob("*.md")):
-            problems, writes = unasked_writes(path.read_text(encoding="utf-8"), path.name == "SKILL.md")
+            text = path.read_text(encoding="utf-8")
+            problems, writes = unasked_writes(text, path.name == "SKILL.md", write_operations)
             total += writes
             for problem in problems:
                 fail(f"{rel(path)}: {problem}")
@@ -617,7 +633,7 @@ def check_writes() -> None:
         if total and skill.is_file() and ASK_HEADING not in skill.read_text(encoding="utf-8"):
             fail(f"{rel(skill)}: has a write, so it must define \"## Ask first\"")
     for text, skill_file, expected in SEEDED_WRITES:
-        if len(unasked_writes(text, skill_file)[0]) != expected:
+        if len(unasked_writes(text, skill_file, SEEDED_WRITE_OPERATIONS)[0]) != expected:
             fail(f"self-test: expected {expected} unasked write(s) in seeded text {text!r}")
 
 
@@ -720,13 +736,13 @@ def main() -> int:
         fields = check_skill(skill_dir)
         descriptions[skill_dir.name] = fields.get("description", "")
     check_manifests()
-    check_writes()
 
     markdown = [ROOT / "README.md", *sorted(SKILLS.rglob("*.md"))]
     for path in markdown:
         check_links(path)
 
-    catalog = load_catalog()
+    catalog, write_operations = load_catalog()
+    check_writes(write_operations)
     if catalog:
         check_review_operations(catalog)
     found: list[tuple[Path, str]] = []
