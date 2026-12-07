@@ -18,7 +18,7 @@
     ],
     "commands": [
       "logbrew status --json",
-      "logbrew read issues --project \"$PROJECT_ID\" --environment production --status unresolved --since 24h --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --environment production --status unresolved --since \"$SYMPTOM_START\" --json",
       "logbrew investigate issue \"$ISSUE_ID\" --occurrence recommended --json",
       "logbrew read trace \"$TRACE_ID\" --project \"$PROJECT_ID\" --json",
       "logbrew read logs --trace \"$TRACE_ID\" --project \"$PROJECT_ID\" --since 24h --json",
