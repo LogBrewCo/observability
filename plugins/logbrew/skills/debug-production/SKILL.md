@@ -58,8 +58,9 @@ keys, or change project settings during an investigation.
 
 ### 1. Find the failing issue
 
-List unresolved issues for the environment and time of the symptom. Add the
-release or service when you know them. Select the issue whose message,
+List unresolved issues for the environment and time of the symptom. Start
+the window when the symptom started. Add the release or service when you
+know them. Select the issue whose message,
 route, service, and time match the symptom. If more than one matches, select
 the one with the most events in the incident window and say why.
 

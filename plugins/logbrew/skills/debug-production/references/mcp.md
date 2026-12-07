@@ -38,6 +38,7 @@ field; do not send `null`.
 
 | Operation | Input fields | Step |
 | --- | --- | --- |
+| `projects.list.v2` | none | 1. Find the `project_id` of the approved project. |
 | `issues.list.v5` | `project_id`, `environment`, `release`, `service_name`, `status`, `priority`, `since`, `until`, `limit` | 1. Find the failing issue. 7. Check the new release. |
 | `issues.investigate.v15` | `issue_id`, `selection`, `occurrence_id` | 2. Stack, first-seen release, impact, trace link. `selection` is `recommended`, `first`, or `latest`. |
 | `traces.investigate.v3` | `trace_id`, `project_id`, `environment`, `release` | 3. The trace of the failing request. |
