@@ -12,23 +12,16 @@
   "repository": "https://github.com/LogBrewCo/observability",
   "license": "MIT",
   "keywords": [
-    "logbrew",
-    "debugging",
-    "production error",
-    "error tracking",
-    "stack trace",
+    "observability",
+    "error-tracking",
     "logging",
     "tracing",
-    "observability",
-    "release",
-    "deploy",
-    "rollback",
-    "mcp",
-    "performance monitoring",
-    "crash reporting",
-    "product analytics",
+    "apm",
     "opentelemetry",
-    "otlp"
+    "otlp",
+    "product-analytics",
+    "debugging",
+    "mcp"
   ],
   "extensions": {
     "com.openai": {
