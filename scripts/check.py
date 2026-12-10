@@ -39,6 +39,7 @@ import re
 import shlex
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -161,6 +162,19 @@ AGENT_PLUGIN_KEYS = {
     "$schema", "name", "version", "description", "author", "homepage",
     "repository", "license", "keywords", "extensions",
 }
+AGENT_PLUGIN_NAME_RE = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$")
+SEMVER_RE = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
+    r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$"
+)
+KEYWORD_RE = re.compile(r"^[a-z0-9-]+$")
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+AUTHOR_KEYS = {"name", "email", "url"}
+MCP_CREDENTIAL_HEADERS = frozenset({
+    "authorization", "proxy-authorization", "cookie", "set-cookie",
+    "api-key", "x-api-key", "x-api-token", "x-auth-token", "x-access-token", "access-token",
+})
 
 
 def load_json(path: Path) -> dict:
@@ -210,21 +224,92 @@ def check_other_manifests(plugin: dict) -> None:
     if ".." in logo or not (PLUGIN / logo).is_file():
         fail("plugins/logbrew/.cursor-plugin/plugin.json: logo must be a file in the plugin")
 
-    # Agent Plugins 1.0.0 (Kiro powers and Cursor): closed key sets.
-    if agent.get("$schema") != AGENT_PLUGINS + "plugin.schema.json":
-        fail(f"plugins/logbrew/plugin.json: $schema must be {AGENT_PLUGINS}plugin.schema.json")
-    for key in agent.keys() - AGENT_PLUGIN_KEYS:
-        fail(f"plugins/logbrew/plugin.json: Agent Plugins does not allow the key {key!r}")
-    if not agent.get("keywords") or not agent.get("author", {}).get("name"):
-        fail("plugins/logbrew/plugin.json: Kiro needs keywords and an author name")
+    check_agent_plugin(agent, agent_mcp)
     check_listing_assets(plugin, agent)
     check_antigravity(antigravity)
     check_minimax(plugin)
+
+
+def is_https_url(value: object, *, host: str | None = None) -> bool:
+    if not isinstance(value, str) or not value or any(ch.isspace() for ch in value):
+        return False
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
+        return False
+    return host is None or parsed.hostname == host
+
+
+def check_agent_plugin(agent: dict, agent_mcp: dict) -> None:
+    """Enforce Agent Plugins 1.0.0 schema and external marketplace manifest rules."""
+    path = "plugins/logbrew/plugin.json"
+    if agent.get("$schema") != AGENT_PLUGINS + "plugin.schema.json":
+        fail(f"{path}: $schema must be {AGENT_PLUGINS}plugin.schema.json")
+    for key in sorted(agent.keys() - AGENT_PLUGIN_KEYS):
+        fail(f"{path}: Agent Plugins does not allow the key {key!r}")
+    name = agent.get("name")
+    if not isinstance(name, str) or not 1 <= len(name) <= 64 or not AGENT_PLUGIN_NAME_RE.fullmatch(name):
+        fail(f"{path}: name must be 1-64 lowercase Agent Plugins identifier characters")
+    version = agent.get("version")
+    if not isinstance(version, str) or len(version) > 100 or not SEMVER_RE.fullmatch(version):
+        fail(f"{path}: version must be a valid SemVer 2.0.0 string")
+    description = agent.get("description")
+    if not isinstance(description, str) or not description.strip() or len(description) > 500:
+        fail(f"{path}: description must be a non-empty string of 500 characters or fewer")
+    author = agent.get("author")
+    if not isinstance(author, dict):
+        fail(f"{path}: author must be an object")
+    else:
+        for key in sorted(author.keys() - AUTHOR_KEYS):
+            fail(f"{path}: author.{key} is not allowed")
+        if not isinstance(author.get("name"), str) or not author["name"].strip():
+            fail(f"{path}: author.name must be a non-empty string")
+        if "email" in author and (not isinstance(author["email"], str) or not EMAIL_RE.fullmatch(author["email"])):
+            fail(f"{path}: author.email must be a valid email address")
+        if "url" in author and not is_https_url(author["url"]):
+            fail(f"{path}: author.url must be an https URL")
+    if "homepage" in agent and not is_https_url(agent["homepage"]):
+        fail(f"{path}: homepage must be an https URL")
+    if not is_https_url(agent.get("repository"), host="github.com"):
+        fail(f"{path}: repository must be an https://github.com/ URL")
+    if not isinstance(agent.get("license"), str) or not agent["license"].strip():
+        fail(f"{path}: license must be a non-empty string")
+    keywords = agent.get("keywords")
+    if not isinstance(keywords, list) or not 1 <= len(keywords) <= 10:
+        fail(f"{path}: keywords must contain 1-10 entries")
+    else:
+        seen_keywords: set[str] = set()
+        for keyword in keywords:
+            if not isinstance(keyword, str) or not 1 <= len(keyword) <= 30 or not KEYWORD_RE.fullmatch(keyword):
+                fail(f"{path}: keyword {keyword!r} must be 1-30 lowercase letters, digits, or hyphens")
+                continue
+            if keyword in seen_keywords:
+                fail(f"{path}: duplicate keyword {keyword!r}")
+            seen_keywords.add(keyword)
+    extensions = agent.get("extensions")
+    if extensions is not None:
+        if not isinstance(extensions, dict) or any(not isinstance(value, dict) for value in extensions.values()):
+            fail(f"{path}: extensions must map namespaces to objects")
+
+    mcp_path = "plugins/logbrew/mcp.json"
     if agent_mcp.get("$schema") != AGENT_PLUGINS + "mcp.schema.json" or set(agent_mcp) != {"$schema", "mcpServers"}:
-        fail(f"plugins/logbrew/mcp.json: needs only $schema {AGENT_PLUGINS}mcp.schema.json and mcpServers")
-    for name, server in agent_mcp.get("mcpServers", {}).items():
-        if server.get("type") != "streamable-http" or set(server) - {"type", "url", "headers"}:
-            fail(f"plugins/logbrew/mcp.json: server {name!r} must be a streamable-http server")
+        fail(f"{mcp_path}: needs only $schema {AGENT_PLUGINS}mcp.schema.json and mcpServers")
+    servers = agent_mcp.get("mcpServers")
+    if not isinstance(servers, dict) or not servers:
+        fail(f"{mcp_path}: mcpServers must be a non-empty object")
+        return
+    for server_name, server in servers.items():
+        if not isinstance(server, dict) or server.get("type") != "streamable-http" or set(server) - {"type", "url", "headers"}:
+            fail(f"{mcp_path}: server {server_name!r} must be a streamable-http server")
+            continue
+        if not is_https_url(server.get("url")):
+            fail(f"{mcp_path}: server {server_name!r} url must be an https URL without userinfo or fragment")
+        headers = server.get("headers")
+        if headers is not None:
+            if not isinstance(headers, dict) or any(
+                not isinstance(k, str) or not isinstance(v, str) or k.lower() in MCP_CREDENTIAL_HEADERS
+                for k, v in headers.items()
+            ):
+                fail(f"{mcp_path}: server {server_name!r} headers must be non-credential string pairs")
 
 
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
