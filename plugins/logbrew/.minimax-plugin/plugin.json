@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "logbrew",
   "displayName": "LogBrew",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Error tracking, logs, APM, OpenTelemetry (OTLP), and product analytics your AI agent can read. Generous free tier, no card needed. Adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
   "author": "LogBrew",
   "icon": "assets/icon.png",
