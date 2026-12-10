@@ -50,10 +50,11 @@ SKILLS = PLUGIN / "skills"
 CATALOG_URL = "https://raw.githubusercontent.com/LogBrewCo/mcp/main/catalog/operations.json"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ALLOWED_KEYS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
-OPERATION_RE = re.compile(r"`([a-z]+(?:\.[a-z]+)+\.v[0-9]+)`")
+OPERATION_RE = re.compile(r"`([a-z]+(?:\.[a-z_]+)+\.v[0-9]+)`")
 FIELDS_AFTER_OPERATION_RE = re.compile(
-    r"`([a-z]+(?:\.[a-z]+)+\.v[0-9]+)`(?:\s*\|\s*|:\s*)((?:`[a-z_]+`(?:,\s*)?)+)"
+    r"`([a-z]+(?:\.[a-z_]+)+\.v[0-9]+)`(?:\s*\|\s*|:\s*)((?:`[a-z_]+`(?:,\s*)?)+)"
 )
+TOOL_RE = re.compile(r"`([a-z]+(?:_[a-z]+)+)`")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 SHELL_STOP = {"|", "||", "&&", ";", ">", ">>", "<", ")", "&", "2>"}
 
@@ -70,7 +71,7 @@ SEEDED_LEAK = {
     "prompt": "Run `logbrew status --json` and tell me what it says.",
     "scenario": {"criteria": [{"name": "runs_status", "description": "Runs `logbrew status --json`."}]},
 }
-SEEDED_BAD_OPERATION = "`issues.list.v999` and `logs.list.v1`: `project_id`, `not_a_field`"
+SEEDED_BAD_OPERATION = "`issues.list.v999`, `issues_not_a_tool`, and `logs.list.v1`: `project_id`, `not_a_field`"
 
 failures: list[str] = []
 
@@ -513,10 +514,20 @@ def load_catalog() -> tuple[dict[str, set[str]], frozenset[str]]:
     return fields, writes
 
 
+def catalog_tools(catalog: dict[str, set[str]]) -> tuple[frozenset[str], tuple[str, ...]]:
+    tools = frozenset(re.sub(r"\.v[0-9]+$", "", operation).replace(".", "_") for operation in catalog)
+    prefixes = tuple(sorted({tool.split("_", 1)[0] + "_" for tool in tools}))
+    return tools, prefixes
+
+
 def check_operations(path: Path, text: str, catalog: dict[str, set[str]]) -> None:
+    tools, prefixes = catalog_tools(catalog)
     for operation in OPERATION_RE.findall(text):
         if operation not in catalog:
             fail(f"{rel(path)}: MCP operation {operation} is not in the catalog")
+    for tool in TOOL_RE.findall(text):
+        if tool.startswith(prefixes) and tool not in tools:
+            fail(f"{rel(path)}: MCP tool {tool!r} is not in the catalog")
     for operation, field_list in FIELDS_AFTER_OPERATION_RE.findall(text):
         for field in re.findall(r"`([a-z_]+)`", field_list):
             if operation in catalog and field not in catalog[operation]:
@@ -526,7 +537,7 @@ def check_operations(path: Path, text: str, catalog: dict[str, set[str]]) -> Non
 def check_review_operations(catalog: dict[str, set[str]]) -> None:
     """Each positive OpenAI review case names only tools the MCP server lists:
     one per catalog operation family, named after the family with _ for each ."""
-    tools = {re.sub(r"\.v[0-9]+$", "", operation).replace(".", "_") for operation in catalog}
+    tools, _ = catalog_tools(catalog)
     openai = load_json(PLUGIN / "plugin.json").get("extensions", {}).get("com.openai", {})
     for case in openai.get("review", {}).get("test_cases", {}).get("positive", []):
         for tool in case.get("tools_triggered", "").split(","):
@@ -566,8 +577,9 @@ SEEDED_WRITES = (
     ("Run `logbrew delete project p --json`.\n", False, 1),
     ("| 7 | `issues.resolve.v1` | `issue_id` |\n", False, 1),
     ("| 7. Ask first | `issues.resolve.v1` | `issue_id` |\n", False, 0),
+    ("| 5 | `projects.test_event.send.v1` | `project_id` |\n", False, 1),
 )
-SEEDED_WRITE_OPERATIONS = frozenset({"issues.resolve.v1"})
+SEEDED_WRITE_OPERATIONS = frozenset({"issues.resolve.v1", "projects.test_event.send.v1"})
 
 
 def command_kind(command: str) -> str | None:
@@ -775,8 +787,8 @@ def main() -> int:
     if catalog:
         before = len(failures)
         check_operations(ROOT / "tests" / "evals.json", SEEDED_BAD_OPERATION, catalog)
-        if len(failures) != before + 2:
-            fail("self-test: seeded bad MCP operation and field were not both reported")
+        if len(failures) != before + 3:
+            fail("self-test: seeded bad MCP operation, tool, and field were not all reported")
         else:
             del failures[before:]
 
