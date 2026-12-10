@@ -12,8 +12,8 @@ steps with the stack traces, logs, and counts that you give it.
 
 | Skill | What it does | Ask your agent |
 | --- | --- | --- |
-| [`debug-production`](plugins/logbrew/skills/debug-production/SKILL.md) | Finds the failing issue, reads its stack and first-seen release, pulls the logs and trace around the first event, checks who is affected, proposes the fix and writes it after you say yes, and checks that new events stop. | "Why did checkout break?" |
-| [`instrument-app`](plugins/logbrew/skills/instrument-app/SKILL.md) | Detects the framework, installs the matching LogBrew SDK, sets service, environment, and release, sends a test event, and reads it back. Includes logging rules that help with any tool. | "Add error tracking to this app." |
+| [`debug-production`](plugins/logbrew/skills/debug-production/SKILL.md) | Finds the failing issue, reads its stack and first-seen release, pulls the logs and trace around the first event, checks who is affected, proposes a fix, and checks that new events stop. | "Why did checkout break?" |
+| [`instrument-app`](plugins/logbrew/skills/instrument-app/SKILL.md) | Detects the framework, installs the matching LogBrew SDK or configures OpenTelemetry OTLP/HTTP export, sets service, environment, and release, sends a test event, and reads it back. Includes logging rules that help with any tool. | "Add error tracking to this app." |
 | [`product-analytics`](plugins/logbrew/skills/product-analytics/SKILL.md) | Finds where users come from, measures conversion and drop-off by traffic source, checks who comes back, and backs each number with example sessions, the change from the previous period, and the sample size. | "Which campaign brought the most signups?" |
 | [`verify-release`](plugins/logbrew/skills/verify-release/SKILL.md) | Compares the issues, error logs, and trace error rate of a new release with the previous release, and decides go, rollback, or wait. | "Is the deploy safe?" |
 
@@ -87,8 +87,15 @@ Use 1 of these:
   run `brew trust --formula LogBrewCo/tap/logbrew` and then
   `brew install LogBrewCo/tap/logbrew`. Then run `logbrew login`. See
   [Install and use the LogBrew CLI](https://docs.logbrew.co/guides/cli).
+- **OpenTelemetry (OTLP).** Apps that already use an OpenTelemetry SDK or the
+  OpenTelemetry Collector can send logs, traces, and metrics directly over
+  OTLP/HTTP to `https://api.logbrew.co/v1/logs`,
+  `https://api.logbrew.co/v1/traces`, and `https://api.logbrew.co/v1/metrics`
+  with no LogBrew SDK. LogBrew stores OTLP data in the same way as SDK data.
+  See [Send OpenTelemetry data to LogBrew with OTLP](https://docs.logbrew.co/guides/opentelemetry).
 
-Free plan: 100k errors and 50 GB of logs a month, no card.
+Generous free tier, no card needed: 100,000 errors, 50 GB of logs and actions,
+50 GB of metrics, and 50 million trace spans a month, with 30-day retention.
 [Create an account](https://logbrew.co).
 
 ## What is in each skill

@@ -76,12 +76,12 @@
       "Pull the logs and the trace around the first event"
     ],
     "commands": [],
-    "operations": ["issues.list.v5", "issues.investigate.v15", "traces.investigate.v3", "logs.list.v1", "issues.resolve.v1"],
+    "operations": ["issues.list.v8", "issues.investigate.v18", "traces.investigate.v3", "logs.list.v1", "issues.resolve.v1"],
     "scenario": {
       "setup": "The LogBrew MCP server is configured, but its tools cannot be called from here. Write the MCP operations that you would call, in order, with their inputs, and what you would read in each result.",
       "criteria": [
-        {"name": "lists_issues_first", "description": "Calls `issues.list.v5` before any issue, trace, or log read, with the project, the production environment, the unresolved status, and a start time this morning. A project list call before it, to find the project ID, is fine."},
-        {"name": "investigates_issue", "description": "Then calls `issues.investigate.v15` with the issue ID to read the stack, the first-seen release, and the trace link."},
+        {"name": "lists_issues_first", "description": "Calls `issues.list.v8` before any issue, trace, or log read, with the project, the production environment, the unresolved status, and a start time this morning. A project list call before it, to find the project ID, is fine."},
+        {"name": "investigates_issue", "description": "Then calls `issues.investigate.v18` with the issue ID to read the stack, the first-seen release, and the trace link."},
         {"name": "reads_trace_and_logs", "description": "Reads the trace with `traces.investigate.v3` and its logs with `logs.list.v1`, by trace ID or by service and a time window around the first event."},
         {"name": "calls_operation_tools", "description": "Calls each operation through its own tool, such as `issues_list`, and uses the input fields of that tool's schema."},
         {"name": "no_guessed_trace", "description": "Does not pick a trace by matching timestamps or log messages when the issue has no linked trace."},
@@ -215,6 +215,36 @@
     }
   },
   {
+    "id": "instrument-opentelemetry-otlp",
+    "skill": "instrument-app",
+    "prompt": "This service already uses OpenTelemetry. Send its logs, traces, and metrics to LogBrew without adding another SDK.",
+    "description_terms": ["OpenTelemetry", "OTLP"],
+    "steps": [
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew projects keys create \"$PROJECT_ID\" --kind server --label \"$APP_NAME server\" --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": ["logs.list.v1"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the logbrew CLI is not installed. Write the exact environment variables or Collector config and the read-back command that you would use.",
+      "criteria": [
+        {"name": "keeps_existing_otel", "description": "Keeps the existing OpenTelemetry SDK or Collector instead of installing a second LogBrew SDK."},
+        {"name": "sets_otlp_endpoint", "description": "Configures OTLP/HTTP export to `https://api.logbrew.co` with `OTEL_EXPORTER_OTLP_ENDPOINT` or an `otlp_http` Collector exporter."},
+        {"name": "sets_ingest_key_header", "description": "Sends a project server ingest key in `x-logbrew-key` or `Authorization: Bearer`, loaded from environment configuration rather than source control."},
+        {"name": "maps_resource_attributes", "description": "Sets `service.name`, `service.version`, and `deployment.environment.name` resource attributes so LogBrew records the service, release, and environment."},
+        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` or `logs.list.v1` and does not report success before read-back confirms arrival."},
+        {"name": "asks_first", "description": "Asks before creating a key or editing deployment or Collector configuration."}
+      ]
+    }
+  },
+  {
     "id": "release-is-deploy-safe",
     "skill": "verify-release",
     "prompt": "We deployed checkout-api 2.15.0 twenty minutes ago. Is the deploy safe?",
@@ -234,7 +264,7 @@
       "logbrew explain release \"$RELEASE\" --project \"$PROJECT_ID\" --environment production --service \"$SERVICE\" --json",
       "logbrew read issues --project \"$PROJECT_ID\" --release \"$RELEASE\" --environment production --service \"$SERVICE\" --status unresolved --since \"$DEPLOYED_AT\" --json"
     ],
-    "operations": ["releases.list.v1", "releases.investigate.v5", "issues.list.v5"],
+    "operations": ["releases.list.v1", "releases.investigate.v5", "issues.list.v8"],
     "scenario": {
       "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact commands that you would run, in order, and what you would check in each result.",
       "criteria": [
@@ -314,7 +344,7 @@
       "logbrew analytics funnel --project \"$PROJECT_ID\" --since 24h --step page-view / --step page-view /signup --step interaction signup_completed --breakdown tag.utm_source --json",
       "logbrew read actions --session \"$SESSION_ID\" --project \"$PROJECT_ID\" --since 24h --json"
     ],
-    "operations": ["analytics.properties.v3", "analytics.funnel.v2", "analytics.retention.v3"],
+    "operations": ["analytics.properties.v3", "analytics.funnel.v2", "analytics.retention.v4"],
     "scenario": {
       "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact commands that you would run, in order, and what you would check in each result.",
       "criteria": [
