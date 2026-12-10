@@ -158,8 +158,9 @@ with `tessl login` and run `scripts/publish-tessl.sh`.
 ## Privacy and support
 
 The skills send nothing on their own. Before a skill creates a project or
-key, installs a package, edits a file, records a deployment, or changes an
-issue, it shows you the exact command or change and waits for your yes. The
+key, installs a package, edits a file, records a deployment, changes an
+issue, or files a bug report, it shows you the exact command or change and
+waits for your yes. The
 MCP server works only on the projects that you approve. It changes data only
 with the `write` scope, which you can decline when you sign in. Read the
 [LogBrew privacy policy](https://logbrew.co/privacy).
