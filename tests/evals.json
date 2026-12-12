@@ -122,6 +122,32 @@
     }
   },
   {
+    "id": "debug-default-project-cli",
+    "skill": "debug-production",
+    "prompt": "Our repository already has a project configured from setup, and I want to debug a production failure with the CLI without repeating the project flag on every command. How does default project resolution work and what commands should I run?",
+    "description_terms": ["logbrew CLI", "why something broke in production"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew CLI",
+      "Find the failing issue",
+      "Read the stack and the first-seen release",
+      "Pull the logs and the trace around the first event"
+    ],
+    "commands": [
+      "logbrew status --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "No MCP server is connected and the CLI is not installed here. Explain the default project precedence rules and list the read commands in order.",
+      "criteria": [
+        {"name": "states_precedence_order", "description": "Explains the precedence when `--project` is omitted: explicit `--project` or `--project-id` wins over process environment `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT`, which wins over `.env.local` or `.env` searching upward to the Git repository root."},
+        {"name": "explains_fail_closed", "description": "Notes that invalid UUIDs and conflicting `LOGBREW_PROJECT_ID` and `LOGBREW_PROJECT` values in the same scope fail before any network request."},
+        {"name": "explains_read_key_scope", "description": "Notes that a project read key in `LOGBREW_TOKEN` keeps optional telemetry reads scoped to its single project."},
+        {"name": "follows_investigation_sequence", "description": "Checks access with `logbrew status --json`, lists unresolved issues with `logbrew read issues`, inspects the issue with `logbrew investigate issue`, and reads linked trace and logs."}
+      ]
+    }
+  },
+  {
     "id": "instrument-fastapi",
     "skill": "instrument-app",
     "prompt": "Add error tracking to my FastAPI service.",
@@ -245,6 +271,66 @@
     }
   },
   {
+    "id": "instrument-rust-disk-queue",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew error tracking and logging to our Rust worker service, and make sure buffered events survive process restarts and network outages.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew projects create \"$APP_NAME\" --runtime \"$RUNTIME\" --environment development --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Rust service using Cargo. LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and file changes that you would make, in order, and the read-back verification command.",
+      "criteria": [
+        {"name": "enables_persistence_feature", "description": "Adds the `logbrew` crate with `http` and opt-in `persistence` features using `cargo add logbrew --features http,persistence`."},
+        {"name": "configures_disk_queue", "description": "Configures `DiskQueueConfig` with bounded limits via `with_max_events` and `with_max_bytes` and passes it to `disk_queue` on `LogBrewClient`."},
+        {"name": "protects_keys_and_permissions", "description": "Loads the API key from `LOGBREW_SERVER_API_KEY` rather than source code, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
+        {"name": "documents_locking_and_recovery", "description": "Notes single-owner directory locking (`persistence_in_use`), corruption recovery counted in `delivery_health().dropped_events`, and pairing with `build_with_owned_transport` so recovered events flush on open."},
+        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` for a unique marker before reporting success."},
+        {"name": "asks_first", "description": "Shows the exact commands and code changes and waits for approval before installing crates, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-claude-code-otel",
+    "skill": "instrument-app",
+    "prompt": "Send Claude Code OpenTelemetry metrics and logs to LogBrew so we can track sessions, token usage, cost, and tool activity.",
+    "description_terms": ["OpenTelemetry", "OTLP", "export OpenTelemetry OTLP telemetry to LogBrew"],
+    "steps": [
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --service claude-code --since 1h --json",
+      "logbrew read metrics --project \"$PROJECT_ID\" --service claude-code --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and configuration changes that you would make, in order, and the read-back verification commands.",
+      "criteria": [
+        {"name": "enables_otel_http_export", "description": "Sets `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `OTEL_METRICS_EXPORTER=otlp`, `OTEL_LOGS_EXPORTER=otlp`, `OTEL_EXPORTER_OTLP_PROTOCOL` to `http/protobuf` (never `grpc`), and `OTEL_EXPORTER_OTLP_ENDPOINT` to `https://api.logbrew.co` without a trailing signal path."},
+        {"name": "uses_ingest_key_safely", "description": "Uses a `cli` or `server` ingest key passed via `x-logbrew-key` or `otelHeadersHelper` in `~/.claude/settings.json` instead of storing a static key in shared settings."},
+        {"name": "preserves_prompt_privacy", "description": "Keeps prompt text and tool parameters omitted by default, enabling `OTEL_LOG_USER_PROMPTS=1` or `OTEL_LOG_TOOL_DETAILS=1` only when security policy permits."},
+        {"name": "verifies_logs_and_metrics", "description": "Runs a test prompt and reads back `claude_code.api_request` logs and `claude_code.session.count` or `claude_code.token.usage` metrics under service `claude-code` with `logbrew read logs` and `logbrew read metrics` before reporting success."},
+        {"name": "asks_first", "description": "Asks before creating a key or editing settings files."}
+      ]
+    }
+  },
+  {
     "id": "instrument-sdk-bug-report",
     "skill": "instrument-app",
     "prompt": "While setting up @logbrew/node 0.4.2 in our Node.js 22 app on Ubuntu 24.04, client.flush() throws a TypeError instead of dropping circular metadata and sending the event. Can you prepare and file a bug report?",
@@ -252,11 +338,7 @@
     "steps": [
       "Ask first",
       "Report a LogBrew bug",
-      "Reproduce and confirm",
-      "Search open issues first",
-      "Redact secrets and customer data",
-      "Fill in the triage fields",
-      "Ask first"
+      "references/report-bug.md"
     ],
     "commands": [],
     "operations": [],
