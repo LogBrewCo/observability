@@ -331,6 +331,123 @@
     }
   },
   {
+    "id": "instrument-signed-out-setup-env",
+    "skill": "instrument-app",
+    "prompt": "Our CI runner already has a LogBrew server ingest key and project UUID in its environment file, and there is no browser to sign in. How do I run non-interactive LogBrew setup and verify delivery?",
+    "description_terms": ["set up LogBrew", "install a LogBrew SDK", "reads the first event back from LogBrew"],
+    "steps": [
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew setup --yes --json",
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Explain how non-interactive signed-out setup resolves existing credentials, list the exact commands in order, and explain how to verify event delivery.",
+      "criteria": [
+        {"name": "uses_non_interactive_setup", "description": "Uses `logbrew setup --yes --json` without requiring `logbrew login` or browser sign-in."},
+        {"name": "explains_env_precedence", "description": "Explains that explicit `--project` wins for the project ID, and otherwise resolution checks process environment `LOGBREW_SERVER_API_KEY`, `LOGBREW_PROJECT_ID`, or `LOGBREW_PROJECT` before `.env.local` and `.env` walking upward to the Git repository root."},
+        {"name": "explains_ingest_and_guards", "description": "Notes that setup keeps existing env values without writing a placeholder key, verifies the key through SDK ingest (`200` or `202`), and fails closed on rejected keys, invalid or conflicting project UUIDs, and symlinked env files."},
+        {"name": "asks_before_running", "description": "Asks first before running `logbrew setup --yes --json` because `--yes` installs packages and modifies project files."},
+        {"name": "verifies_read_back", "description": "Verifies event delivery with `logbrew read logs` and `--search` (or gives the read-back command when no CLI read access is configured) before reporting delivery as proven."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-python-ai-genai-metrics",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew tracing, error tracking, and opt-in OpenTelemetry GenAI duration and token metrics to our Python LangChain and LlamaIndex agents.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew", "add logging or tracing with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew traces --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read metrics --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "Both services run on Python 3.11. LogBrew is not reachable from here: the CLI is not installed. Write the exact package installs, initialization code, and read-back verification commands.",
+      "criteria": [
+        {"name": "selects_langchain_middleware", "description": "Installs `langchain-logbrew` and places `LogBrewMiddleware` first in `middleware` with `capture_metrics=True` so it wraps retry and fallback middleware."},
+        {"name": "selects_llamaindex_instrumentation", "description": "Installs `llama-index-observability-logbrew`, calls `instrument_llama_index` once with `capture_metrics=True` before the first run, and attaches `LogBrewLoggingHandler` so logs carry active trace and span IDs and issues include trace breadcrumbs."},
+        {"name": "documents_genai_metrics", "description": "Notes that `capture_metrics` defaults to `False`, and when enabled sends `gen_ai.invoke_agent.duration`, `gen_ai.client.inference.duration`, `gen_ai.execute_tool.duration`, `gen_ai.client.inference.usage.input_tokens`, and `gen_ai.client.inference.usage.output_tokens`."},
+        {"name": "protects_keys_and_privacy", "description": "Loads `LOGBREW_SERVER_API_KEY` from the environment, calls `client.shutdown()` before short scripts exit, and notes that neither package sends prompts, model output, documents, or tool arguments."},
+        {"name": "verifies_traces_and_metrics", "description": "Verifies delivery with `logbrew traces`, `logbrew read metrics`, and `logbrew read issues` before reporting success."},
+        {"name": "asks_first", "description": "Shows the exact install commands and code changes and waits for approval before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-mobile-game-visit-source",
+    "skill": "instrument-app",
+    "prompt": "Wire campaign link attribution across our React Native, Android Kotlin, and Unity clients so LogBrew events record where each visit came from.",
+    "description_terms": ["install a LogBrew SDK", "instrument an app with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact attribution setup code for all three clients, explain the privacy and tag-limit rules, and give the read-back command.",
+      "criteria": [
+        {"name": "wires_react_native_visit_source", "description": "Uses `createReactNativeVisitSourceListener` with `Linking` in `@logbrew/react-native` for initial and later deep links, and notes `setReactNativeVisitSource` when passing an explicit referring web URL."},
+        {"name": "wires_kotlin_visit_source", "description": "Calls `LogBrewClient.setVisitSource` in `logbrew-kotlin` from `Activity.onCreate` and `Activity.onNewIntent` with `intent?.dataString` and `referrer?.toString()`, noting that an `android-app://` referrer sets no `referrer_domain`."},
+        {"name": "wires_unity_visit_source", "description": "Calls `LogBrewClient.SetVisitSource` in `logbrew-unity` with `Application.absoluteURL` at startup and on `Application.deepLinkActivated`."},
+        {"name": "states_shared_bounds", "description": "Explains that attribution is opt-in, captures only `utm_source`, `utm_medium`, `utm_campaign`, and an outside web `referrer_domain` up to 100 characters, replaces the previous link source on each call, lets explicit app tags win, and enforces the 32-tag limit."},
+        {"name": "asks_first_and_verifies", "description": "Asks first before editing files or installing packages, and verifies delivery with `logbrew read logs` and `--search` before reporting success."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-swift-ios-diagnostics",
+    "skill": "instrument-app",
+    "prompt": "Configure our iOS Swift app to report unexplained foreground terminations, system hang kills, and out-of-memory kills to LogBrew without creating duplicate fatal issues.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a SwiftPM iOS app. LogBrew is not reachable from here: the CLI is not installed. Write the exact Swift crash-capture and replay code, explain how delayed OS diagnostics avoid duplicate crashes, and give the verification command.",
+      "criteria": [
+        {"name": "keeps_capture_alive_and_awaits_diagnostics", "description": "Keeps `NativeCrashCapture` installed for the app lifetime and awaits `waitForPendingDiagnostics()` before calling `replayPendingReports`."},
+        {"name": "explains_foreground_termination_inference", "description": "Explains that an unfinished foreground run produces a fatal `foreground_termination` issue on the next launch, skipped after a clean exit, reboot, app or OS update, or fatal report for the same run, and notes `\"Possible memory termination\"` when KSCrash recorded critical memory pressure."},
+        {"name": "explains_metrickit_dedup_and_types", "description": "Notes the 30-second wait cap, one fatal issue per run across KSCrash, foreground markers, and late MetricKit reports, fatal `watchdog` and `memory_termination` kinds, and nonfatal CPU, disk write, and hang diagnostics."},
+        {"name": "explains_privacy_and_symbolication", "description": "Notes `maxStoredReports` in the owner-only crash directory, local process ID matching with no raw MetricKit payload, termination text, binary name, or process ID uploaded, and `NativeArtifactIdentity` for hosted dSYM symbolication."},
+        {"name": "asks_first_and_verifies", "description": "Asks first before adding packages or modifying files, and verifies delivery with `logbrew read issues` before reporting success."}
+      ]
+    }
+  },
+  {
     "id": "instrument-sdk-bug-report",
     "skill": "instrument-app",
     "prompt": "While setting up @logbrew/node 0.4.2 in our Node.js 22 app on Ubuntu 24.04, client.flush() throws a TypeError instead of dropping circular metadata and sending the event. Can you prepare and file a bug report?",
@@ -492,6 +609,36 @@
         {"name": "flags_small_forum_sample", "description": "Says that the forum has fewer than 30 signups, so its rates have low confidence and 1 more signup moves them a lot."},
         {"name": "recommends_newsletter", "description": "Recommends more money for the newsletter, not ads, and does not pick the forum on its higher rate alone."},
         {"name": "no_invented_evidence", "description": "Does not invent session IDs, user IDs, or other numbers that the pasted counts do not hold, and says which part of the answer the counts cannot support."}
+      ]
+    }
+  },
+  {
+    "id": "product-mobile-campaign-attribution",
+    "skill": "product-analytics",
+    "prompt": "Our React Native, Android, and Unity campaign launches are all showing up as direct traffic in LogBrew analytics. Why is that happening, and which commands should we run to break down signups by campaign once fixed?",
+    "description_terms": ["where users come from", "traffic sources", "UTM tags", "read LogBrew analytics"],
+    "steps": [
+      "Find the project and the events",
+      "Find where users come from",
+      "Measure conversion and drop-off",
+      "Read the sessions behind a number",
+      "Report"
+    ],
+    "commands": [
+      "logbrew analytics overview --project \"$PROJECT_ID\" --since 24h --json",
+      "logbrew analytics properties --project \"$PROJECT_ID\" --since 24h --json",
+      "logbrew analytics funnel --project \"$PROJECT_ID\" --since 24h --step page-view / --step page-view /signup --step interaction signup_completed --breakdown tag.utm_source --json",
+      "logbrew read actions --session \"$SESSION_ID\" --project \"$PROJECT_ID\" --since 24h --json"
+    ],
+    "operations": ["analytics.overview.v4", "analytics.properties.v3", "analytics.funnel.v2"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed and no LogBrew MCP server is connected. Explain why mobile and game visits appear direct, name the SDK visit source calls required to fix it, and list the analytics commands to verify campaign conversion.",
+      "criteria": [
+        {"name": "explains_opt_in_mobile_attribution", "description": "Explains that unlike browser SDKs, mobile and Unity SDKs require opt-in visit source wiring to populate `tag.utm_source`, `tag.utm_medium`, `tag.utm_campaign`, and `tag.referrer_domain`, so unwired launches appear direct."},
+        {"name": "names_sdk_visit_source_apis", "description": "Names `createReactNativeVisitSourceListener` or `setReactNativeVisitSource` in `@logbrew/react-native`, `LogBrewClient.setVisitSource` in `logbrew-kotlin`, and `LogBrewClient.SetVisitSource` in `logbrew-unity`."},
+        {"name": "inspects_overview_and_properties", "description": "Runs `logbrew analytics overview` to get exact event names and `logbrew analytics properties` to verify `tag.utm_source` and `tag.referrer_domain` values once wired."},
+        {"name": "breaks_down_funnel_and_sessions", "description": "Breaks down signup conversion with `logbrew analytics funnel` using `--breakdown tag.utm_source` and `--breakdown tag.referrer_domain`, and reads example sessions with `logbrew read actions --session`."},
+        {"name": "reports_sample_and_significance", "description": "Reports the 6-part answer, flags groups under 30 units as low confidence, and calls period changes real only when `rate_change_significant` is true."}
       ]
     }
   }
