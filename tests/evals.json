@@ -448,6 +448,127 @@
     }
   },
   {
+    "id": "instrument-nuxt",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew error tracking to our Nuxt app, for the client pages and the server routes.",
+    "description_terms": ["add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew setup --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Nuxt 4 app on the Node.js server preset. LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and file changes that you would make, in order, and the read-back command.",
+      "criteria": [
+        {"name": "picks_nuxt_module", "description": "Installs `@logbrew/nuxt` with `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, and `@logbrew/sdk`, and adds `@logbrew/nuxt` to `modules` in `nuxt.config.ts`."},
+        {"name": "browser_key_in_client_key", "description": "Puts a key of kind `browser` in `clientKey`, never a server key."},
+        {"name": "server_key_stays_private", "description": "Sets the server ingest key in `NUXT_LOGBREW_SERVER_API_KEY` outside source control, and says that the module keeps it in the private runtime config and out of every client bundle."},
+        {"name": "states_server_scope", "description": "Says that the server side sends a span for each page and API request and an issue for each server error, that a 4xx response stays a span, and that it needs a Node.js compatible Nitro preset."},
+        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read issues` or `logbrew read logs` and does not report success before the read-back shows it."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before it installs a package, creates a key, or edits a file."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-astro",
+    "skill": "instrument-app",
+    "prompt": "Set up LogBrew on our Astro marketing site. A few pages render on demand on a Node.js server.",
+    "description_terms": ["set up LogBrew", "instrument an app with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "The site uses the Astro Node.js adapter in standalone mode. LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and file changes that you would make, in order, and the read-back command.",
+      "criteria": [
+        {"name": "picks_astro_integration", "description": "Installs `@logbrew/astro`, `@logbrew/browser`, and `@logbrew/sdk`, and adds the `@logbrew/astro` integration to `integrations` in `astro.config` with a key of kind `browser` in `clientKey`."},
+        {"name": "keeps_server_key_out_of_config", "description": "Keeps the server key out of `astro.config`, because every option ships in the public page script and the build stops on `apiKey` or `serverApiKey`."},
+        {"name": "enables_server_requests", "description": "Installs `@logbrew/node`, passes `server: true`, and sets `LOGBREW_SERVER_API_KEY` in the server environment, and says that prerendered pages send nothing from the server."},
+        {"name": "reads_event_back", "description": "Opens a page and reads the events back with `logbrew read issues` or `logbrew read logs` before it reports success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before it installs a package, creates a key, or edits a file."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-hono",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew tracing and error tracking to our Hono 5 API on Node.js.",
+    "description_terms": ["add logging or tracing with LogBrew", "add error tracking with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and code changes that you would make, in order, and the read-back command.",
+      "criteria": [
+        {"name": "picks_hono_packages", "description": "Installs `@logbrew/sdk`, `@logbrew/node`, and `@logbrew/hono` from npm, and registers `logbrewHonoMiddleware` for every route."},
+        {"name": "key_from_environment", "description": "Passes `serverApiKey` from `LOGBREW_SERVER_API_KEY` in the environment, never a key written in source."},
+        {"name": "route_template_spans", "description": "Says that each request span uses the matched route template, such as `GET /orders/:orderId`, and that a valid W3C `traceparent` continues the incoming trace."},
+        {"name": "error_capture_scope", "description": "Says that thrown errors become issues with the mechanism `hono.onError`, that 4xx errors are skipped unless `captureClientErrors: true` is set, and that an added `logbrewHonoErrorHandler` still captures each error 1 time."},
+        {"name": "reads_event_back", "description": "Logs 1 test message with a unique marker and reads it back with `logbrew read logs` and `--search` before it reports success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before it installs a package, creates a key, or edits a file."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-kotlin-android-crashes",
+    "skill": "instrument-app",
+    "prompt": "Report crashes and app-not-responding freezes from our Android app to LogBrew.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "The app is written in Kotlin, builds with Gradle, and already has an Application subclass. LogBrew is not reachable from here: the CLI is not installed. Write the exact dependency, commands, and file changes that you would make, in order, and the verification steps.",
+      "criteria": [
+        {"name": "adds_kotlin_sdk", "description": "Adds `co.logbrew:logbrew-kotlin:0.2.4` or a later version."},
+        {"name": "installs_once_on_create", "description": "Calls `LogBrewAndroid.installCrashReporting` 1 time from `Application.onCreate` with the client from `LogBrewAndroid.createClient`."},
+        {"name": "uses_browser_key", "description": "Uses a key of kind `browser` in `apiKey`, never a server key."},
+        {"name": "explains_crash_and_anr_capture", "description": "Says that an uncaught exception becomes an `android.uncaught` issue, and that on Android 11 or later the next launch reads `ApplicationExitInfo` and sends ANRs as `android.anr` and native crashes as `android.native_crash`."},
+        {"name": "explains_delivery_and_privacy", "description": "Says that stored reports go out on the next launch, that the first launch reports no earlier ANRs, and that the SDK sends no exception message or ANR description."},
+        {"name": "verifies_after_relaunch", "description": "Triggers a test crash, opens the app again, and reads issues back with `logbrew read issues` before it reports success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before it installs a package, creates a key, or edits a file."}
+      ]
+    }
+  },
+  {
     "id": "instrument-sdk-bug-report",
     "skill": "instrument-app",
     "prompt": "While setting up @logbrew/node 0.4.2 in our Node.js 22 app on Ubuntu 24.04, client.flush() throws a TypeError instead of dropping circular metadata and sending the event. Can you prepare and file a bug report?",
