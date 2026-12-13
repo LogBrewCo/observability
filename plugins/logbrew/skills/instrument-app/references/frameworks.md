@@ -141,14 +141,16 @@ Issues get the release and environment from `LOGBREW_RELEASE` and
 
 ## Nuxt
 
-Use a key of kind `browser` in `clientKey`.
+Set `clientKey` in `logbrew` in `nuxt.config.ts` to a key of kind `browser`
+(never a server key), loaded from `process.env.NUXT_PUBLIC_LOGBREW_CLIENT_KEY`
+rather than omitting `clientKey` or hardcoding a key.
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
   modules: ["@logbrew/nuxt"],
   logbrew: {
-    clientKey: "LOGBREW_CLIENT_KEY",
+    clientKey: process.env.NUXT_PUBLIC_LOGBREW_CLIENT_KEY,
     release: "web@1.2.3",
     environment: "production",
     serviceName: "checkout-web"
@@ -777,11 +779,13 @@ if (!string.IsNullOrEmpty(Application.absoluteURL))
 Application.deepLinkActivated += link => client.SetVisitSource(link);
 ```
 
-Shared attribution bounds across all 3 SDKs:
+Shared attribution bounds across all 3 SDKs (state all 5 in setup guides):
 
-- Reads only `utm_source`, `utm_medium`, `utm_campaign`, and the host name of an
-  outside web referrer (`referrer_domain`). Reads no other query parameters, no
-  link path, no referrer path, and no value longer than 100 characters.
+- Opt-in only: mobile and Unity SDKs record no visit source until the app calls
+  their visit source API.
+- Captures only `utm_source`, `utm_medium`, `utm_campaign`, and an outside web
+  `referrer_domain` (host name only), each up to 100 characters; ignores other
+  query parameters, link paths, and referrer paths.
 - Each call replaces the previous link source, so a link without campaign values
   clears it. A launch without a link (home screen or launcher) changes nothing.
 - Explicit tags set on client or event context win over visit source tags.

@@ -130,14 +130,15 @@ Next: <one action, such as the source to fund or the step to fix>
 
 The fields of each result and the funnel group keys are in
 [references/operations.md](references/operations.md).
-Use the 6-part format above and name any part the evidence cannot support.
-Apply both checks below in every report and command plan. Confidence is low
-under 30 units in a group: state the fewer-than-30 threshold explicitly and
-say that 1 more conversion would move the rate a lot. Call a change from the
-previous period real only when `rate_change_significant` is true; from pasted
-numbers without LogBrew, report the rate change as unverified. A shared time
-range does not prove that one step caused a drop. For a step that fails with
-errors, the debug-production skill finds the cause.
+Always include all 6 lines (`Answer`, `Breakdown`, `Evidence`, `Change`,
+`Sample`, `Next`), even in command plans or when LogBrew is not connected,
+marking unsupported parts unavailable. Apply both checks below in every
+report and command plan. Confidence is low under 30 units in a group: state
+the threshold and note that 1 conversion moves the rate a lot. Call a period
+change real only when `rate_change_significant` is true (from pasted numbers
+without LogBrew, report it as unverified). A shared time range does not prove
+that one step caused a drop. For a step that fails with errors, the
+debug-production skill finds the cause.
 
 ## Report a LogBrew bug
 

@@ -1,6 +1,6 @@
 ---
 name: debug-production
-description: Finds why production broke from the error, stack trace, and logs, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
+description: Finds why production broke from the error, stack trace, and logs, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production incident, outage, crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
 license: MIT
 ---
 
@@ -11,25 +11,24 @@ before the person says yes in step 6.
 
 ## Ask first
 
-Some steps create, install, record, or change something. Those steps say
-**Ask first**. Before you do such a step, show the person the exact command
-or change, with every value filled in. Then wait for their yes. The request
-that started the task is not a yes. Without a yes, skip the step and say so
-in the report.
+For any step marked **Ask first**, show the exact command or change with every
+value filled in and wait for a yes; without approval, skip it and note that in
+the report.
 
 ## Choose the evidence source
 
 Work from the evidence that the person gives you. If LogBrew is connected,
 read the evidence straight from LogBrew. It has the full issue, stack,
-logs, and trace. To find out, look for the LogBrew tools or run
-`logbrew status --json`.
+logs, and trace. Start by checking for LogBrew tools or running
+`logbrew status --json` before any other `logbrew` command.
 
 1. **No tool.** Answer from the pasted evidence and source code first without
-   asking to connect or install LogBrew. Ask the person for any missing item
-   from this list: the full error message and stack trace, the release or
-   version, the environment, the time of the first failure, and the logs from
-   5 minutes before it to 1 minute after it. Follow the same steps with that
-   evidence, skip the LogBrew commands, and mark each step you could not do.
+   asking to connect or install LogBrew. Ask the person for all missing details
+   and confirm each one explicitly: the full error message and stack trace, the
+   release or version, the exact environment, the time of the first failure,
+   and the logs from 5 minutes before it to 1 minute after it. Follow the same
+   steps with that evidence, skip the LogBrew commands, and mark each step you
+   could not do.
 2. **LogBrew MCP server (optional).** The LogBrew tools from
    `https://logbrew.co/mcp`, such as `issues_list`, are connected. Use the
    operations in [references/mcp.md](references/mcp.md).
@@ -106,10 +105,8 @@ Do not guess a trace from timestamps or messages.
 
 Find the last successful step before the failure and the first warning or
 error. Compare the request inputs (route, method, status) with a request
-that succeeded. LogBrew stores OpenTelemetry OTLP logs, traces, and metrics
-in the same way as SDK data, so the same trace and log reads work for services
-exporting over OTLP/HTTP
-([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
+that succeeded. The same trace and log reads work for services exporting
+over OpenTelemetry OTLP/HTTP.
 
 ### 4. Check who is affected
 
@@ -136,8 +133,9 @@ fix.
 
 ### 6. Write the fix
 
-**Ask first.** Show the test and the code change that you propose, file by
-file. A question about what broke is not a yes to change code.
+**Ask first.** Show the proposed test and code change file by file, and state
+in written plans too that you wait for a yes before editing any file. A
+question about what broke is not a yes to change code.
 
 Write a test that fails the same way. Build its input from the observed
 shape of the failing request, never from real user data. Then make the
