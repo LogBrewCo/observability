@@ -33,17 +33,18 @@ Exit status: 0 when every check passes, 1 otherwise.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
-from tessl_plugin import FIXTURES, task_text
+from tessl_plugin import FIXTURES, JsonObject, as_dict, as_list, as_str, task_text
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "logbrew"
@@ -68,11 +69,15 @@ SEEDED_BAD_COMMANDS = (
 CRITERION_KEYS = {"name", "description"}
 CRITERION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 CODE_RE = re.compile(r"`([^`]+)`")
-SEEDED_LEAK = {
-    "prompt": "Run `logbrew status --json` and tell me what it says.",
+SEEDED_LEAK_PROMPT = "Run `logbrew status --json` and tell me what it says."
+SEEDED_LEAK: JsonObject = {
+    "prompt": SEEDED_LEAK_PROMPT,
     "scenario": {"criteria": [{"name": "runs_status", "description": "Runs `logbrew status --json`."}]},
 }
 SEEDED_BAD_OPERATION = "`issues.list.v999`, `issues_not_a_tool`, and `logs.list.v1`: `project_id`, `not_a_field`"
+
+UsagePattern = tuple[str, frozenset[str], bool]
+Usage = tuple[list[UsagePattern], dict[str, int]]
 
 failures: list[str] = []
 
@@ -139,20 +144,23 @@ def check_manifests() -> None:
     plugin_path = PLUGIN / ".claude-plugin" / "plugin.json"
     market_path = ROOT / ".claude-plugin" / "marketplace.json"
     try:
-        plugin = json.loads(plugin_path.read_text(encoding="utf-8"))
-        market = json.loads(market_path.read_text(encoding="utf-8"))
+        plugin_raw: object = json.loads(plugin_path.read_text(encoding="utf-8"))
+        market_raw: object = json.loads(market_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"manifest does not parse: {error}")
         return
-    entries = market.get("plugins", [])
+    plugin = as_dict(plugin_raw)
+    market = as_dict(market_raw)
+    entries = [as_dict(entry) for entry in as_list(market.get("plugins"))]
     if not any(entry.get("name") == plugin.get("name") for entry in entries):
         fail("marketplace.json must list the plugin under the name in plugin.json")
     for entry in entries:
         source = entry.get("source")
         if not isinstance(source, str) or ".." in source or not (ROOT / source).is_dir():
             fail(f"marketplace.json: plugin {entry.get('name')!r} source must be an existing folder")
-    for name, server in plugin.get("mcpServers", {}).items():
-        if not str(server.get("url", "")).startswith("https://"):
+    for name, server_obj in as_dict(plugin.get("mcpServers")).items():
+        server = as_dict(server_obj)
+        if not as_str(server.get("url")).startswith("https://"):
             fail(f"plugin.json: MCP server {name!r} must use an https URL")
     check_other_manifests(plugin)
 
@@ -177,18 +185,22 @@ MCP_CREDENTIAL_HEADERS = frozenset({
 })
 
 
-def load_json(path: Path) -> dict:
+def load_json(path: Path) -> JsonObject:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        raw: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"{rel(path)} does not parse: {error}")
         return {}
+    if not isinstance(raw, dict):
+        fail(f"{rel(path)} must contain a JSON object")
+        return {}
+    return raw
 
 
-def check_other_manifests(plugin: dict) -> None:
+def check_other_manifests(plugin: JsonObject) -> None:
     """Keep the Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests in
     step with the Claude Code plugin: same name, version, and MCP server URL."""
-    url = plugin.get("mcpServers", {}).get("logbrew", {}).get("url")
+    url = as_dict(as_dict(plugin.get("mcpServers")).get("logbrew")).get("url")
     gemini = load_json(ROOT / "gemini-extension.json")
     cursor_market = load_json(ROOT / ".cursor-plugin" / "marketplace.json")
     cursor = load_json(PLUGIN / ".cursor-plugin" / "plugin.json")
@@ -197,10 +209,10 @@ def check_other_manifests(plugin: dict) -> None:
     antigravity = load_json(PLUGIN / ".antigravity-plugin" / "plugin.json")
     antigravity_mcp = load_json(PLUGIN / "mcp_config.json")
     servers = {
-        "gemini-extension.json": gemini.get("mcpServers", {}).get("logbrew", {}).get("httpUrl"),
-        "plugins/logbrew/.cursor-plugin/plugin.json": cursor.get("mcpServers", {}).get("logbrew", {}).get("url"),
-        "plugins/logbrew/mcp.json": agent_mcp.get("mcpServers", {}).get("logbrew", {}).get("url"),
-        "plugins/logbrew/mcp_config.json": antigravity_mcp.get("mcpServers", {}).get("logbrew", {}).get("serverUrl"),
+        "gemini-extension.json": as_dict(as_dict(gemini.get("mcpServers")).get("logbrew")).get("httpUrl"),
+        "plugins/logbrew/.cursor-plugin/plugin.json": as_dict(as_dict(cursor.get("mcpServers")).get("logbrew")).get("url"),
+        "plugins/logbrew/mcp.json": as_dict(as_dict(agent_mcp.get("mcpServers")).get("logbrew")).get("url"),
+        "plugins/logbrew/mcp_config.json": as_dict(as_dict(antigravity_mcp.get("mcpServers")).get("logbrew")).get("serverUrl"),
     }
     for path, value in servers.items():
         if value != url:
@@ -217,10 +229,11 @@ def check_other_manifests(plugin: dict) -> None:
                 continue
             if manifest.get(key) != plugin.get(key):
                 fail(f"{path}: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
+    cursor_entries = [as_dict(entry) for entry in as_list(cursor_market.get("plugins"))]
     if not any(entry.get("name") == plugin.get("name") and entry.get("source") == "plugins/logbrew"
-               for entry in cursor_market.get("plugins", [])):
+               for entry in cursor_entries):
         fail(".cursor-plugin/marketplace.json must list the plugin with source plugins/logbrew")
-    logo = cursor.get("logo", "")
+    logo = as_str(cursor.get("logo"))
     if ".." in logo or not (PLUGIN / logo).is_file():
         fail("plugins/logbrew/.cursor-plugin/plugin.json: logo must be a file in the plugin")
 
@@ -239,7 +252,7 @@ def is_https_url(value: object, *, host: str | None = None) -> bool:
     return host is None or parsed.hostname == host
 
 
-def check_agent_plugin(agent: dict, agent_mcp: dict) -> None:
+def check_agent_plugin(agent: JsonObject, agent_mcp: JsonObject) -> None:
     """Enforce Agent Plugins 1.0.0 schema and external marketplace manifest rules."""
     path = "plugins/logbrew/plugin.json"
     if agent.get("$schema") != AGENT_PLUGINS + "plugin.schema.json":
@@ -271,7 +284,8 @@ def check_agent_plugin(agent: dict, agent_mcp: dict) -> None:
         fail(f"{path}: homepage must be an https URL")
     if not is_https_url(agent.get("repository"), host="github.com"):
         fail(f"{path}: repository must be an https://github.com/ URL")
-    if not isinstance(agent.get("license"), str) or not agent["license"].strip():
+    license_name = agent.get("license")
+    if not isinstance(license_name, str) or not license_name.strip():
         fail(f"{path}: license must be a non-empty string")
     keywords = agent.get("keywords")
     if not isinstance(keywords, list) or not 1 <= len(keywords) <= 10:
@@ -315,18 +329,18 @@ def check_agent_plugin(agent: dict, agent_mcp: dict) -> None:
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
 
 
-def check_antigravity(manifest: dict) -> None:
+def check_antigravity(manifest: JsonObject) -> None:
     """The Antigravity marketplace needs a display name, a logo, and an
     author, and shows up to 3 suggested prompts."""
     path = "plugins/logbrew/.antigravity-plugin/plugin.json"
     if manifest.get("$schema") != ANTIGRAVITY_SCHEMA:
         fail(f"{path}: $schema must be {ANTIGRAVITY_SCHEMA}")
-    if not manifest.get("displayName") or not manifest.get("author", {}).get("name"):
+    if not manifest.get("displayName") or not as_dict(manifest.get("author")).get("name"):
         fail(f"{path}: the Antigravity marketplace needs displayName and an author name")
-    logo = manifest.get("logo", "")
+    logo = as_str(manifest.get("logo"))
     if not logo or ".." in logo or not (PLUGIN / logo).is_file():
         fail(f"{path}: logo must be a file in the plugin")
-    if not 1 <= len(manifest.get("suggestedPrompts", [])) <= 3:
+    if not 1 <= len(as_list(manifest.get("suggestedPrompts"))) <= 3:
         fail(f"{path}: suggestedPrompts takes 1 to 3 prompts")
 
 
@@ -334,7 +348,7 @@ MINIMAX_CATEGORIES = {"Office", "Studio", "Design & Sites", "Code", "Business", 
                       "Science & Healthcare", "Education", "Other"}
 
 
-def check_minimax(plugin: dict) -> None:
+def check_minimax(plugin: JsonObject) -> None:
     """The MiniMax plugin marketplace reads .minimax-plugin/plugin.json: a fixed
     category, up to 3 example queries, a png icon, and a path to every skill.
     MCP servers that need sign-in go through a MiniMax connector instead, so
@@ -346,12 +360,12 @@ def check_minimax(plugin: dict) -> None:
     for key in ("name", "version"):
         if manifest.get(key) != plugin.get(key):
             fail(f"{path}: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
-    icon = manifest.get("icon", "")
+    icon = as_str(manifest.get("icon"))
     if ".." in icon or not icon.endswith(".png") or not (PLUGIN / icon).is_file():
         fail(f"{path}: icon must be a .png file in the plugin")
     if manifest.get("category") not in MINIMAX_CATEGORIES:
         fail(f"{path}: category must be one of {', '.join(sorted(MINIMAX_CATEGORIES))}")
-    if not 0 <= len(manifest.get("exampleQueries", [])) <= 3:
+    if not 0 <= len(as_list(manifest.get("exampleQueries"))) <= 3:
         fail(f"{path}: exampleQueries takes up to 3 queries")
     if manifest.get("apps") != [] or manifest.get("mcpServers") != []:
         fail(f"{path}: apps and mcpServers must be empty lists")
@@ -367,27 +381,29 @@ def plugin_file(path: str) -> bool:
     return path.startswith("./") and ".." not in path and (PLUGIN / path).is_file()
 
 
-def check_listing_assets(plugin: dict, agent: dict) -> None:
+def check_listing_assets(plugin: JsonObject, agent: JsonObject) -> None:
     """The Claude and OpenAI directories read the icon and listing fields from
     these manifests."""
-    if not plugin_file(plugin.get("icon", "")):
+    if not plugin_file(as_str(plugin.get("icon"))):
         fail("plugins/logbrew/.claude-plugin/plugin.json: icon must be a ./ path to a file in the plugin")
     for key in ("documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"):
-        if not str(plugin.get(key, "")).startswith("https://"):
+        if not as_str(plugin.get(key)).startswith("https://"):
             fail(f"plugins/logbrew/.claude-plugin/plugin.json: {key} must be an https URL")
-    ui = agent.get("extensions", {}).get("com.openai", {}).get("interface", {})
+    openai = as_dict(as_dict(agent.get("extensions")).get("com.openai"))
+    ui = as_dict(openai.get("interface"))
     for key, limit in (("displayName", 30), ("shortDescription", 30), ("longDescription", 4000)):
-        if not 1 <= len(ui.get(key, "")) <= limit:
+        if not 1 <= len(as_str(ui.get(key))) <= limit:
             fail(f"plugins/logbrew/plugin.json: interface.{key} must have 1-{limit} characters")
     for key in ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"):
-        if not str(ui.get(key, "")).startswith("https://"):
+        if not as_str(ui.get(key)).startswith("https://"):
             fail(f"plugins/logbrew/plugin.json: interface.{key} must be an https URL")
     for key in ("logo", "composerIcon"):
-        if not plugin_file(ui.get(key, "")):
+        if not plugin_file(as_str(ui.get(key))):
             fail(f"plugins/logbrew/plugin.json: interface.{key} must be a ./ path to a file in the plugin")
-    if len(ui.get("defaultPrompt", [])) > 3 or any(len(p) > 128 for p in ui.get("defaultPrompt", [])):
+    prompts = as_list(ui.get("defaultPrompt"))
+    if len(prompts) > 3 or any(not isinstance(p, str) or len(p) > 128 for p in prompts):
         fail("plugins/logbrew/plugin.json: interface.defaultPrompt takes up to 3 prompts of 128 characters")
-    check_openai_review(agent.get("extensions", {}).get("com.openai", {}))
+    check_openai_review(openai)
 
 
 OPENAI_CASE_FIELDS = {
@@ -397,27 +413,28 @@ OPENAI_CASE_FIELDS = {
 PRICING_RE = re.compile(r"free tier|pricing|price|trial|discount|no card|\$\d", re.IGNORECASE)
 
 
-def check_openai_review(openai: dict) -> None:
+def check_openai_review(openai: JsonObject) -> None:
     """The OpenAI plugin review needs exactly 5 positive and 3 negative test
     cases, and the plugin guidelines forbid pricing and promotions in the
     listing text."""
-    ui = openai.get("interface", {})
-    if PRICING_RE.search(load_json(PLUGIN / "plugin.json").get("description", "")):
+    ui = as_dict(openai.get("interface"))
+    if PRICING_RE.search(as_str(load_json(PLUGIN / "plugin.json").get("description"))):
         fail("plugins/logbrew/plugin.json: description must not mention pricing or promotions")
     for key in ("shortDescription", "longDescription"):
-        if PRICING_RE.search(ui.get(key, "")):
+        if PRICING_RE.search(as_str(ui.get(key))):
             fail(f"plugins/logbrew/plugin.json: interface.{key} must not mention pricing or promotions")
-    cases = openai.get("review", {}).get("test_cases", {})
+    review = as_dict(openai.get("review"))
+    cases = as_dict(review.get("test_cases"))
     for kind, count in (("positive", 5), ("negative", 3)):
-        listed = cases.get(kind, [])
+        listed = [as_dict(item) for item in as_list(cases.get(kind))]
         if len(listed) != count:
             fail(f"plugins/logbrew/plugin.json: review.test_cases.{kind} needs exactly {count} cases")
         for case in listed:
             if any(not str(case.get(field, "")).strip() for field in OPENAI_CASE_FIELDS[kind]):
                 fail(f"plugins/logbrew/plugin.json: each {kind} test case needs {', '.join(OPENAI_CASE_FIELDS[kind])}")
-    if not str(openai.get("review", {}).get("demo_recording_url", "")).startswith("https://"):
+    if not as_str(review.get("demo_recording_url")).startswith("https://"):
         fail("plugins/logbrew/plugin.json: review.demo_recording_url must be an https link to the review video")
-    if not str(openai.get("publication", {}).get("release_notes", "")).strip():
+    if not as_str(as_dict(openai.get("publication")).get("release_notes")).strip():
         fail("plugins/logbrew/plugin.json: publication.release_notes must describe this version")
 
 
@@ -474,10 +491,10 @@ def command_tokens(command: str) -> list[str] | None:
     return tokens
 
 
-def parse_usage(line: str) -> tuple[list[tuple[str, frozenset[str], bool]], dict[str, int]]:
+def parse_usage(line: str) -> Usage:
     """Return the positional pattern and the flags (name -> number of values)."""
     words = line.split()[1:]
-    pattern: list[tuple[str, frozenset[str], bool]] = []
+    pattern: list[UsagePattern] = []
     index = 0
     while index < len(words) and not words[index].startswith(("[", "--")):
         word = words[index]
@@ -505,7 +522,7 @@ def parse_usage(line: str) -> tuple[list[tuple[str, frozenset[str], bool]], dict
     return pattern, flags
 
 
-def matches(tokens: list[str], usage: tuple[list, dict[str, int]]) -> bool:
+def matches(tokens: list[str], usage: Usage) -> bool:
     pattern, flags = usage
     position = 0
     index = 0
@@ -533,9 +550,10 @@ def matches(tokens: list[str], usage: tuple[list, dict[str, int]]) -> bool:
     return position == len(pattern)
 
 
-def collect_usage(commands: list[list[str]]) -> list[tuple[list, dict[str, int]]]:
+def collect_usage(commands: list[list[str]]) -> list[Usage]:
     binary = os.environ.get("LOGBREW_BIN", "logbrew")
-    topics = {("--help",)}
+    executable = shutil.which(binary) or binary
+    topics: set[tuple[str, ...]] = {("--help",)}
     for tokens in commands:
         words = [token for token in tokens[1:] if not token.startswith("-")][:2]
         for word in words:
@@ -546,7 +564,7 @@ def collect_usage(commands: list[list[str]]) -> list[tuple[list, dict[str, int]]
     for topic in sorted(topics):
         try:
             result = subprocess.run(
-                [binary, *topic], capture_output=True, text=True, timeout=30, check=False
+                [executable, *topic], capture_output=True, text=True, timeout=30, check=False
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             fail(f"cannot run {binary} {' '.join(topic)}: {error}")
@@ -563,13 +581,30 @@ def collect_usage(commands: list[list[str]]) -> list[tuple[list, dict[str, int]]
 
 
 def download(url: str) -> str:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError(f"refusing non-HTTPS URL: {url}")
+    target = parsed.path or "/"
+    if parsed.query:
+        target = f"{target}?{parsed.query}"
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return response.read().decode("utf-8")
+        conn = http.client.HTTPSConnection(parsed.hostname, parsed.port, timeout=30)
+        try:
+            conn.request("GET", target, headers={"User-Agent": "logbrew-skills-check"})
+            response = conn.getresponse()
+            body = response.read().decode("utf-8")
+            if response.status != 200:
+                raise OSError(f"HTTP {response.status} for {url}")
+            return body
+        finally:
+            conn.close()
     except OSError:
         # Some Python installs have no CA bundle; curl uses the system store.
+        curl = shutil.which("curl")
+        if curl is None:
+            raise
         result = subprocess.run(
-            ["curl", "--proto", "=https", "-fsSL", "--max-time", "30", url],
+            [curl, "--proto", "=https", "-fsSL", "--max-time", "30", url],
             capture_output=True, text=True, check=True,
         )
         return result.stdout
@@ -583,18 +618,20 @@ def load_catalog() -> tuple[dict[str, set[str]], frozenset[str]]:
             raw = Path(source).read_text(encoding="utf-8")
         else:
             raw = download(CATALOG_URL)
-        catalog = json.loads(raw)
+        catalog = as_dict(json.loads(raw))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         fail(f"cannot read the MCP operation catalog: {error}")
         return {}, frozenset()
-    operations = catalog.get("operations", [])
+    operations = [as_dict(item) for item in as_list(catalog.get("operations"))]
     fields = {
-        operation["id"]: set(operation.get("input_schema", {}).get("properties", {}))
+        op_id: set(as_dict(as_dict(operation.get("input_schema")).get("properties")))
         for operation in operations
+        if (op_id := as_str(operation.get("id")))
     }
     writes = frozenset(
-        operation["id"] for operation in operations
-        if operation.get("info", {}).get("permission") == "write"
+        op_id for operation in operations
+        if (op_id := as_str(operation.get("id")))
+        and as_dict(operation.get("info")).get("permission") == "write"
     )
     return fields, writes
 
@@ -623,9 +660,10 @@ def check_review_operations(catalog: dict[str, set[str]]) -> None:
     """Each positive OpenAI review case names only tools the MCP server lists:
     one per catalog operation family, named after the family with _ for each ."""
     tools, _ = catalog_tools(catalog)
-    openai = load_json(PLUGIN / "plugin.json").get("extensions", {}).get("com.openai", {})
-    for case in openai.get("review", {}).get("test_cases", {}).get("positive", []):
-        for tool in case.get("tools_triggered", "").split(","):
+    openai = as_dict(as_dict(load_json(PLUGIN / "plugin.json").get("extensions")).get("com.openai"))
+    positive = as_list(as_dict(as_dict(openai.get("review")).get("test_cases")).get("positive"))
+    for case_obj in positive:
+        for tool in as_str(as_dict(case_obj).get("tools_triggered")).split(","):
             if tool.strip() not in tools:
                 fail(f"plugins/logbrew/plugin.json: review case names {tool.strip()!r}, which is not an MCP tool")
 
@@ -702,8 +740,8 @@ def unasked_writes(
         elif fence is None:
             found.extend(re.findall(r"`(logbrew [^`]+)`", line))
             found.extend(f"write: {op}" for op in OPERATION_RE.findall(line) if op in write_operations)
-            if skill_file and RUN_STEP_RE.search(line):
-                found.append(f"write: {RUN_STEP_RE.search(line).group(0)}")
+            if skill_file and (run_match := RUN_STEP_RE.search(line)) is not None:
+                found.append(f"write: {run_match.group(0)}")
         context = line if stripped.startswith("|") else f"{section} {line}"
         for command in found:
             kind = "write" if command.startswith("write: ") else command_kind(command)
@@ -741,7 +779,7 @@ def normalize(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-def check_scenario(label: str, case: dict, skill_text: str) -> str | None:
+def check_scenario(label: str, case: JsonObject, skill_text: str) -> str | None:
     """Check the Tessl scenario of an eval case, and return its fixture."""
     scenario = case.get("scenario")
     if not isinstance(scenario, dict) or not scenario.get("criteria"):
@@ -749,20 +787,27 @@ def check_scenario(label: str, case: dict, skill_text: str) -> str | None:
         return None
     task = task_text(case)
     names: set[str] = set()
-    for item in scenario["criteria"]:
-        name = item.get("name", "")
-        if set(item) != CRITERION_KEYS or not item.get("description"):
+    for item_obj in as_list(scenario.get("criteria")):
+        item = as_dict(item_obj)
+        name = as_str(item.get("name"))
+        description = as_str(item.get("description"))
+        if set(item) != CRITERION_KEYS or not description:
             fail(f"{label}: criterion {name!r} needs exactly {sorted(CRITERION_KEYS)}")
         if not CRITERION_NAME_RE.match(name) or name in names:
             fail(f"{label}: criterion name {name!r} is not unique snake_case")
         names.add(name)
-        for literal in CODE_RE.findall(item.get("description", "")):
+        for literal in CODE_RE.findall(description):
             if literal in task:
                 fail(f"{label}: criterion {name} gives away `{literal}` in the task")
             if normalize(literal) not in skill_text:
                 fail(f"{label}: criterion {name} names `{literal}`, which is not in the skill")
     fixture = scenario.get("fixture")
-    if fixture is not None and not any(path.is_dir() for path in (FIXTURES / fixture).glob("*")):
+    if fixture is None:
+        return None
+    if not isinstance(fixture, str):
+        fail(f"{label}: fixture must be a string")
+        return None
+    if not any(path.is_dir() for path in (FIXTURES / fixture).glob("*")):
         fail(f"{label}: fixture {fixture} has no folder in tests/fixtures/{fixture}")
     return fixture
 
@@ -770,16 +815,17 @@ def check_scenario(label: str, case: dict, skill_text: str) -> str | None:
 def check_evals(descriptions: dict[str, str]) -> list[str]:
     path = ROOT / "tests" / "evals.json"
     try:
-        cases = json.loads(path.read_text(encoding="utf-8"))
+        raw_cases: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"tests/evals.json does not parse: {error}")
         return []
     commands: list[str] = []
-    covered = set()
-    fixtures = set()
-    for case in cases:
+    covered: set[str] = set()
+    fixtures: set[str | None] = set()
+    for case_obj in as_list(raw_cases):
+        case = as_dict(case_obj)
         label = f"eval {case.get('id')}"
-        skill = case.get("skill", "")
+        skill = as_str(case.get("skill"))
         skill_dir = SKILLS / skill
         if skill not in descriptions:
             fail(f"{label}: unknown skill {skill!r}")
@@ -788,12 +834,14 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         if not case.get("prompt"):
             fail(f"{label}: missing prompt")
         description = normalize(descriptions[skill])
-        for term in case.get("description_terms", []):
+        for term_obj in as_list(case.get("description_terms")):
+            term = as_str(term_obj)
             if normalize(term) not in description:
                 fail(f"{label}: description of {skill} does not mention {term!r}")
         body = normalize((skill_dir / "SKILL.md").read_text(encoding="utf-8"))
         offset = 0
-        for step in case.get("steps", []):
+        for step_obj in as_list(case.get("steps")):
+            step = as_str(step_obj)
             found = body.find(normalize(step), offset)
             if found < 0:
                 fail(f"{label}: step {step!r} is missing or out of order in {skill}/SKILL.md")
@@ -802,11 +850,13 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         everything = normalize(
             " ".join(p.read_text(encoding="utf-8") for p in sorted(skill_dir.rglob("*.md")))
         )
-        for command in case.get("commands", []):
+        for command_obj in as_list(case.get("commands")):
+            command = as_str(command_obj)
             if normalize(command) not in everything:
                 fail(f"{label}: command not found in {skill}: {command}")
             commands.append(command)
-        for operation in case.get("operations", []):
+        for operation_obj in as_list(case.get("operations")):
+            operation = as_str(operation_obj)
             if f"`{operation}`" not in everything:
                 fail(f"{label}: operation {operation} not found in {skill}")
         fixtures.add(check_scenario(label, case, everything))
@@ -816,7 +866,7 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         if path.name not in fixtures:
             fail(f"{rel(path)}: no eval case uses this fixture")
     before = len(failures)
-    check_scenario("self-test", SEEDED_LEAK, normalize(SEEDED_LEAK["prompt"]))
+    check_scenario("self-test", SEEDED_LEAK, normalize(SEEDED_LEAK_PROMPT))
     if len(failures) != before + 1:
         fail("self-test: a criterion that the task gives away was not reported")
     else:
@@ -848,8 +898,7 @@ def main() -> int:
         if catalog:
             check_operations(path, text, catalog)
         found.extend((path, command) for command in extract_commands(text))
-    for case_command in check_evals(descriptions):
-        found.append((ROOT / "tests" / "evals.json", case_command))
+    found.extend((ROOT / "tests" / "evals.json", case_command) for case_command in check_evals(descriptions))
 
     parsed: list[tuple[Path, str, list[str]]] = []
     for path, command in found:

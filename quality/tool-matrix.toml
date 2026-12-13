@@ -1,0 +1,170 @@
+# Tool matrix: every gate, guard, and quality tool this repository runs, with its
+# version, checksum, rules, conflicts, exceptions, runtime, findings, and the date
+# its releases, advisories, and rules were last checked.
+#
+# Format: one `key = value` per line, arrays on one line, pins as "file::text"
+# where @VERSION@ stands for the entry's version. `uses` lists actions by name; the
+# workflows hold each pin (a full commit and a version comment).
+
+gates = []
+utilities = []
+
+[[tool]]
+id = "skills-check"
+risk = "broken skill frontmatter, manifest drift, broken links, invalid CLI commands, unknown MCP operations, unguarded writes, or inconsistent evals"
+tool = "scripts/check.py"
+version = "repository"
+unpinned = "repository script, versioned by commit; runs on the runner image's Python 3"
+commands = ["scripts/check.py"]
+runs_in = "CI workflow on every pull request, push to main, and daily schedule"
+config = "validates plugins/logbrew, manifests, links, CLI help, MCP catalog, and tests/evals.json"
+conflicts = "none known"
+exceptions = "none"
+runtime = "local 2026-12-13: under 3 s; CI p99 unsupported"
+findings = "2026-12-13: 0 findings across 4 skills, 16 Markdown files, 54 CLI commands, and 64 catalog operations"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "ruff"
+risk = "Python bugs, security defects, missing type annotations, performance anti-patterns, and runtime errors in repository scripts and fuzz harnesses"
+tool = "ruff (native Rust)"
+version = "0.17.7"
+pins = ["scripts/check-native-linters.sh::readonly ruff_version=\"@VERSION@\"", "scripts/check-native-linters.sh::1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf", "scripts/check-native-linters.sh::e89128ab7eee13d3d641b40098146ad7d4171f70bbb11a358838dc019a9dede3", "scripts/check-native-linters.sh::85eeaf4bebec0a151e030f923096612a2a4eb6b55c676a8842f407ad2fac5ccf", "scripts/check-native-linters.sh::bc02f80afc48d0ff3d07c1eab066901f5119283eda815a315ac0c6cfbfb604a3"]
+commands = ["scripts/check-native-linters.sh"]
+runs_in = "Native linters workflow on every pull request and push to main"
+config = "ruff.toml: non-stylistic F, E7, E9, B, S, BLE, A, ANN, ASYNC, C4, DTZ, G, LOG, PERF, PGH, PLE, PLW, SLF, SLOT, T10, and error-handling TRY rules; zero stylistic rules (D/Q/COM/I/E501 off)"
+conflicts = "none known"
+exceptions = "S603 ignored globally because it flags every subprocess call with dynamic args even with shell=False and resolved executable paths (S602 and S607 stay on); S101 ignored in tests/fuzz_*.py"
+runtime = "local 2026-12-13: under 100 ms; CI p99 unsupported"
+findings = "2026-12-13: 4 findings in scripts/ before fixes (S310, S607 x2, PERF401), 0 after across scripts/ and tests/"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "ty"
+risk = "Python type errors, None dereferences, and mismatched signatures in repository scripts"
+tool = "ty (native Rust)"
+version = "1.4.0"
+pins = ["scripts/check-native-linters.sh::readonly ty_version=\"@VERSION@\"", "scripts/check-native-linters.sh::73f8cb4e670ea6467568dc3d2314b8180794b32fe8cfa61e983465df8598dc15", "scripts/check-native-linters.sh::b2185a4dff24defd8e21841d9767ccf6692649afcaaa5cc363c363cf7912de17", "scripts/check-native-linters.sh::da95ca55f223889a881a1626369d627649fb89295bef5e9116ee866011f7e316", "scripts/check-native-linters.sh::39d5c84b3e09f443fa3af7b2a5440d53169c40e13252fdbfd8fe8920031aad6b"]
+commands = ["scripts/check-native-linters.sh"]
+runs_in = "Native linters workflow on every pull request and push to main"
+config = "ty check --error-on-warning scripts"
+conflicts = "none known"
+exceptions = "none"
+runtime = "local 2026-12-13: under 100 ms; CI p99 unsupported"
+findings = "2026-12-13: 5 diagnostics in scripts/check.py before fixes (tuple set inference, unguarded regex match, union dict value), 0 after with zero Any escape hatches"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "tombi"
+risk = "invalid TOML syntax, duplicate keys, or malformed schema entries in repository TOML files"
+tool = "tombi (native Rust)"
+version = "1.12.0"
+pins = ["scripts/check-native-linters.sh::readonly tombi_version=\"@VERSION@\"", "scripts/check-native-linters.sh::54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474", "scripts/check-native-linters.sh::cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3", "scripts/check-native-linters.sh::84b81a11b2ad176496d8e244aab65cc92643ca873d500d8e6a83052250e0c15a", "scripts/check-native-linters.sh::52c17958abb5a445fd9d06544d4c0c617e927c753cd010b7feb55609003d6a17"]
+commands = ["scripts/check-native-linters.sh"]
+runs_in = "Native linters workflow on every pull request and push to main"
+config = "tombi lint --offline --error-on-warnings on every *.toml file in the repository"
+conflicts = "none known"
+exceptions = "none"
+runtime = "local 2026-12-13: under 100 ms; CI p99 unsupported"
+findings = "2026-12-13: 0 findings across quality/tool-matrix.toml, ruff.toml, and scripts/public-guard.toml"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "actionlint"
+risk = "GitHub Actions workflow syntax, expression, context, input, runner label, and shell step defects"
+tool = "actionlint (native Go)"
+version = "1.7.12"
+pins = ["scripts/check-native-linters.sh::readonly actionlint_version=\"@VERSION@\"", "scripts/check-native-linters.sh::8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8", "scripts/check-native-linters.sh::325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6", "scripts/check-native-linters.sh::aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f", "scripts/check-native-linters.sh::5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644"]
+commands = ["scripts/check-native-linters.sh"]
+runs_in = "Native linters workflow on every pull request and push to main"
+config = "defaults; lints every workflow in .github/workflows/"
+conflicts = "none known"
+exceptions = "none"
+runtime = "local 2026-12-13: under 200 ms; CI p99 unsupported"
+findings = "2026-12-13: 0 findings across all 7 workflows"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "suppressions-check"
+risk = "inline comments or directives silently disabling a lint or type check"
+tool = "scripts/check-suppressions.sh"
+version = "repository"
+unpinned = "repository script, versioned by commit"
+commands = ["scripts/check-suppressions.sh"]
+runs_in = "Native linters workflow on every pull request and push to main"
+config = "scans every tracked source file; zero allowlist"
+conflicts = "none known"
+exceptions = "none"
+runtime = "local 2026-12-13: under 50 ms; CI p99 unsupported"
+findings = "2026-12-13: 0 inline suppressions in tracked source files"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "public-guard"
+risk = "secrets or non-public text in commits, paths, branch names, and pull request text; tracked Markdown that users do not need"
+tool = "gitleaks with the public guard rules"
+version = "8.30.1"
+pins = ["scripts/public-guard.sh::readonly gitleaks_version=\"@VERSION@\"", "scripts/public-guard.sh::e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080", "scripts/public-guard.sh::551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"]
+commands = ["scripts/public-guard.sh", "scripts/test-public-guard.sh"]
+runs_in = "Public guard workflow (required status) on every pull request and push"
+config = "scripts/public-guard.toml"
+conflicts = "none known"
+exceptions = "false positives are fixed in their own pull request"
+runtime = "local 2026-12-13: self-test suite passes; CI p99 unsupported"
+findings = "2026-12-13: 0 findings; self-test suite passes"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "actions-checkout"
+risk = "CI source checkout supply chain"
+tool = "actions/checkout"
+version = "7.0.1"
+unpinned = "each workflow pins the commit with a version comment; Dependabot proposes updates after a 7-day cooldown"
+uses = ["actions/checkout"]
+runs_in = "every workflow"
+config = "persist-credentials: false where the job needs no push"
+conflicts = "none known"
+exceptions = "none"
+runtime = "at most 3 s per run"
+findings = "not a check; supply-chain pin"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "openssf-scorecard"
+risk = "Supply chain practices drifting: unpinned actions, write tokens, branch protection, dangerous workflows"
+tool = "OpenSSF Scorecard action and the CodeQL SARIF upload"
+version = "pinned in the workflows"
+unpinned = "the scorecard workflow pins each action to a commit with a version comment"
+uses = ["ossf/scorecard-action", "github/codeql-action/upload-sarif"]
+runs_in = "Scorecard workflow: pushes to main, weekly, and branch protection changes"
+config = "publish_results: true; results go to the OpenSSF API and to code scanning"
+conflicts = "none known"
+exceptions = "none"
+runtime = "unknown: no recorded run"
+findings = "2026-12-13: scorecard-action v2.6.0 and codeql-action v4.39.5 pinned by commit SHA"
+replaces = "none"
+checked = 2026-12-13
+
+[[tool]]
+id = "zizmor"
+risk = "GitHub Actions workflows, actions, and Dependabot settings that an attacker can turn against the repository: template injection, broad token permissions, persisted credentials, dangerous triggers, cache poisoning, and unpinned or known-vulnerable actions"
+tool = "zizmor through zizmorcore/zizmor-action"
+version = "1.33.1"
+unpinned = "the zizmor workflow pins zizmorcore/zizmor-action to a commit with a version comment; that commit's lock file pins zizmor by version and wheel hashes, so a Dependabot update of the action updates zizmor"
+uses = ["zizmorcore/zizmor-action"]
+runs_in = "zizmor workflow: every pull request and push to main"
+config = ".github/zizmor.yml; regular persona with online audits; every finding fails the run"
+conflicts = "none known"
+exceptions = "dangerous-triggers in public-guard.yml and public-text-guard.yml: the guard needs the term list on fork pull requests and never runs their content; .github/zizmor.yml gives each reason"
+runtime = "local 2026-12-13: under 1 s; CI p99 unsupported"
+findings = "2026-12-13: zizmor-action v0.9.2 installs zizmor 1.33.1; 0 findings across all 7 workflows and dependabot.yml (3 ignored)"
+replaces = "none"
+checked = 2026-12-13
