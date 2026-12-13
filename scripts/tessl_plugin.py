@@ -20,25 +20,41 @@ FIXTURES = ROOT / "tests" / "fixtures"
 REPLY = "Write your reply to the person in `reply.md`."
 
 
-def task_text(case: dict) -> str:
-    parts = [case["prompt"], case["scenario"].get("setup", ""), REPLY]
+JsonObject = dict[str, object]
+
+
+def as_dict(value: object) -> JsonObject:
+    return value if isinstance(value, dict) else {}
+
+
+def as_str(value: object) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def as_list(value: object) -> list[object]:
+    return value if isinstance(value, list) else []
+
+
+def task_text(case: JsonObject) -> str:
+    parts = [as_str(case.get("prompt")), as_str(as_dict(case.get("scenario")).get("setup")), REPLY]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
-def criteria(case: dict) -> dict:
+def criteria(case: JsonObject) -> JsonObject:
+    items = as_list(as_dict(case.get("scenario")).get("criteria"))
     return {
-        "context": f"The {case['skill']} skill answers: {case['prompt']}",
+        "context": f"The {as_str(case.get('skill'))} skill answers: {as_str(case.get('prompt'))}",
         "type": "weighted_checklist",
-        "checklist": [{**item, "max_score": 1} for item in case["scenario"]["criteria"]],
+        "checklist": [{**as_dict(item), "max_score": 1} for item in items],
     }
 
 
-def write_scenario(case: dict, folder: Path) -> None:
+def write_scenario(case: JsonObject, folder: Path) -> None:
     folder.mkdir(parents=True)
     (folder / "task.md").write_text(task_text(case), encoding="utf-8")
     (folder / "criteria.json").write_text(json.dumps(criteria(case), indent=2) + "\n", encoding="utf-8")
-    fixture = case["scenario"].get("fixture")
-    if fixture:
+    fixture = as_dict(case.get("scenario")).get("fixture")
+    if isinstance(fixture, str) and fixture:
         source = FIXTURES / fixture
         shutil.copytree(source, folder, dirs_exist_ok=True)
         include = [f"./{path.name}" for path in sorted(source.iterdir()) if path.is_dir()]
@@ -53,14 +69,20 @@ def main() -> int:
     if out.exists() and any(out.iterdir()):
         print(f"{out} is not empty", file=sys.stderr)
         return 2
+    tessl = shutil.which("tessl")
+    if tessl is None:
+        print("tessl not found on PATH", file=sys.stderr)
+        return 2
     shutil.copytree(ROOT / "plugins" / "logbrew", out, dirs_exist_ok=True)
     subprocess.run(
-        ["tessl", "plugin", "import", str(out), "--workspace", "logbrew", "--public", "--no-project", "--json"],
+        [tessl, "plugin", "import", str(out), "--workspace", "logbrew", "--public", "--no-project", "--json"],
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    for case in json.loads((ROOT / "tests" / "evals.json").read_text(encoding="utf-8")):
-        write_scenario(case, out / "evals" / case["id"])
+    raw_cases: object = json.loads((ROOT / "tests" / "evals.json").read_text(encoding="utf-8"))
+    for case_obj in as_list(raw_cases):
+        case = as_dict(case_obj)
+        write_scenario(case, out / "evals" / as_str(case.get("id")))
     return 0
 
 
