@@ -159,13 +159,12 @@ export default defineNuxtConfig({
 - The browser side sends page views, Vue component errors as issues, and a
   span for each `fetch` and XHR request. Nuxt keeps its own error pages.
 - To capture the Nitro server, set `NUXT_LOGBREW_SERVER_API_KEY` to a server
-  ingest key. The server then sends a span for each page and API request and
-  an issue for each error that a server route or server render throws. A 4xx
-  response stays a span. The server side needs a Node.js compatible Nitro
-  preset.
-- The module keeps the server key in the private runtime config, never in a
-  client bundle. `NUXT_PUBLIC_LOGBREW_CLIENT_KEY` sets the browser key at
-  runtime.
+  ingest key outside source control. State that the module keeps the server key
+  in the private runtime config and out of every client bundle. The server then
+  sends a span for each page and API request and an issue for each error that a
+  server route or server render throws. A 4xx response stays a span. The server
+  side needs a Node.js compatible Nitro preset.
+- `NUXT_PUBLIC_LOGBREW_CLIENT_KEY` sets the browser key at runtime.
 - In a server route, call `event.context.logbrew?.setUser("user_123")` with
   an ID from your app. Set `captureRequestMetrics: true` to send the
   `http.server.duration` histogram.
@@ -719,6 +718,10 @@ issues back with `logbrew read issues`.
 
 ## Campaign visit source attribution
 
+**Ask first** before installing packages or editing client files. Show the
+exact install commands and attribution code changes, ask a direct question, and
+wait for a yes.
+
 Browser SDKs read `utm_source`, `utm_medium`, `utm_campaign`, and
 `referrer_domain` automatically. Mobile and game SDKs record nothing until the
 app calls their opt-in visit source API with the link that opened the app:
@@ -772,7 +775,14 @@ Shared attribution bounds across all 3 SDKs:
   events keep only client tags when client plus source tags exceed 32, and the
   client rejects an event whose event, client, and source tags together exceed 32.
 
+Verify delivery first with `logbrew read logs` and `--search` before reporting
+success.
+
 ## Apple Swift iOS diagnostics
+
+**Ask first** before adding the SwiftPM package or editing project files. Show
+the package addition and code changes, ask a direct question, and wait for a
+yes.
 
 On iOS, keep the single-owner `NativeCrashCapture` installed and alive for the
 lifetime of the app. It tracks active, background, and normal exit transitions.
@@ -800,17 +810,20 @@ let replay = try crashCapture.replayPendingReports(in: client, transport: transp
   delayed MetricKit reports).
 - Fatal MetricKit issues use `watchdog` and `memory_termination` (apps built
   with the iOS 27 SDK can also receive dedicated memory exception reports on
-  iOS 27 and later). Nonfatal CPU, disk write, and hang reports can include
-  durations in milliseconds or bytes written.
+  iOS 27 and later).
+- Nonfatal MetricKit diagnostics: also tell the person that MetricKit reports
+  nonfatal CPU, disk write, and hang diagnostics, which can include durations
+  in milliseconds or bytes written.
 - Storage and privacy: retains up to `maxStoredReports` diagnostics in the
-  owner-only private crash directory, matches reports locally by process ID,
-  and sends no raw MetricKit payload, termination text, binary name, or process
-  ID.
+  owner-only private crash directory and matches reports locally by process ID.
+  State that LogBrew uploads no raw MetricKit payload, termination text, binary
+  name, or process ID.
 - The same Apple diagnostics ship in `@logbrew/react-native`. The optional
   in-app hang watchdog (`NativeHangWatchdogConfiguration`) runs independently
   of MetricKit on the same `NativeCrashCapture` owner. Configure
   `NativeArtifactIdentity` with exact project, release, environment, and
   service values for hosted dSYM symbolication.
+- Verify delivery with `logbrew read issues` before reporting success.
 
 ## Signed-out CLI setup
 

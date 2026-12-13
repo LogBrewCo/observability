@@ -1,6 +1,6 @@
 ---
 name: verify-release
-description: Checks if a deploy is safe. Records the deployment, compares the new issues, error logs, and trace error rate of the new release with the previous one in LogBrew, and decides Go to keep the release, Rollback to roll back, or Wait for more traffic. Use when someone asks if a deploy is safe, whether a production release broke anything, to check a canary release or rollout, to compare 2 versions of a deployed service, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts. To find the cause of one error, use debug-production instead.
+description: Checks if a deploy is safe. Records the deployment, compares the new issues, error logs, and trace error rate of the new release with the previous one in LogBrew, and decides Go to keep the release, Rollback to roll back, or Wait for more traffic. Use when someone asks if a deploy is safe, if a release is healthy or caused a regression, whether a production release broke anything, to check a canary release or rollout, to compare 2 versions of a deployed service, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts. To find the cause of one error, use debug-production instead.
 license: MIT
 ---
 
