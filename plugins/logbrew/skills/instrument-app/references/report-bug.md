@@ -9,11 +9,11 @@ issues or account problems in a public repository.
    app code and configuration first.
 2. **Search open issues first.** Pick the owning public repository:
    `LogBrewCo/sdk`, `LogBrewCo/cli`, `LogBrewCo/mcp`, or
-   `LogBrewCo/observability`. Before you draft a report, search its open
+   `LogBrewCo/observability`. Before drafting a report, search its open
    issues with
-   `gh issue list --repo "$REPO" --state open --search "<keywords>"`. If an
-   open issue already covers the defect, share its link with the person
-   instead of opening a duplicate.
+   `gh issue list --repo "$REPO" --state open --search "<keywords>"`. Always
+   state in your reply that if an open issue already covers the defect, share
+   its link instead of opening a duplicate.
 3. **Redact secrets and customer data.** Before you show any draft, remove
    API keys, DSNs, OAuth tokens, cookies, email addresses, customer payloads,
    internal hostnames, and local file paths. Replace every removed value,

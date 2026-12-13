@@ -537,8 +537,8 @@ client.log(
 )?;
 ```
 
-`DiskQueueConfig` backs the bounded delivery queue with disk storage and zero
-new dependencies:
+When configuring `DiskQueueConfig` (which backs the bounded delivery queue with
+disk storage and zero new dependencies), note these 3 operational behaviors:
 
 - Keys and disk permissions: load the API key from `LOGBREW_SERVER_API_KEY`,
   never from source code. The queue uses owner-only permissions (`0700`
@@ -551,8 +551,9 @@ new dependencies:
   order.
 - Corruption recovery and background flush: on startup, recovery deletes
   corrupt, truncated, tampered, and leftover temporary files and counts every
-  corrupt file it drops in `delivery_health().dropped_events`. Pair `disk_queue`
-  with `build_with_owned_transport` so the background worker flushes recovered
+  dropped corrupt file in `delivery_health().dropped_events` (document this
+  counter so operators can monitor corruption drops). Pair `disk_queue` with
+  `build_with_owned_transport` so the background worker flushes recovered
   events on open.
 
 ## OpenTelemetry (OTLP)
@@ -694,8 +695,9 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 
 Add `co.logbrew:logbrew-kotlin:0.2.4` or later. Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
-`Application.onCreate`. Use a key of kind `browser` in `apiKey`. Android apps
-never read `LOGBREW_SERVER_API_KEY`.
+`Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
+`apiKey`, never a `server`, `read`, or other key kind. Android apps never read
+`LOGBREW_SERVER_API_KEY`.
 
 ```kotlin
 class ShopApplication : Application() {
@@ -714,14 +716,15 @@ class ShopApplication : Application() {
 - On Android 11 or later, the next launch reads `ApplicationExitInfo` and
   sends 1 issue for each ANR (`android.anr`, with the main thread frames) and
   each native crash (`android.native_crash`, with no frames).
-- The next launch sends the stored reports on a background thread. The
-  default transport is `HttpTransport()`. Pass `transport = ...` to set your
-  own endpoint, headers, or timeouts.
+- Delivery, first launch, and privacy: state all 3 behaviors when setting up
+  Android crash reporting. Stored reports go out on a background thread on the
+  next launch (default transport `HttpTransport()`; pass `transport = ...` for
+  custom endpoint, headers, or timeouts). The first launch with crash
+  reporting installed reports no earlier ANRs or native crashes. The SDK sends
+  no exception message and no ANR description.
 - The store keeps the 16 newest reports and deletes a report only after the
   API accepts it or rejects it as invalid. A `429` with `Retry-After` or
   `code: "rate_limited"` waits and sends again.
-- The first launch with crash reporting reports no earlier ANRs or native
-  crashes. The SDK sends no exception message and no ANR description.
 - If the app has its own crash handler, report from it with
   `LogBrewAndroid.captureThrowable(..., handled = false)`.
 
@@ -787,8 +790,9 @@ Shared attribution bounds across all 3 SDKs:
   events keep only client tags when client plus source tags exceed 32, and the
   client rejects an event whose event, client, and source tags together exceed 32.
 
-Verify delivery first with `logbrew read logs` and `--search` before reporting
-success.
+Verify delivery by reading a unique marker event back with
+`logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
+as the primary read-back check before reporting success.
 
 ## Apple Swift iOS diagnostics
 
@@ -826,15 +830,16 @@ let replay = try crashCapture.replayPendingReports(in: client, transport: transp
 - Nonfatal MetricKit diagnostics: also tell the person that MetricKit reports
   nonfatal CPU, disk write, and hang diagnostics, which can include durations
   in milliseconds or bytes written.
-- Storage and privacy: retains up to `maxStoredReports` diagnostics in the
-  owner-only private crash directory and matches reports locally by process ID.
-  State that LogBrew uploads no raw MetricKit payload, termination text, binary
-  name, or process ID.
-- The same Apple diagnostics ship in `@logbrew/react-native`. The optional
-  in-app hang watchdog (`NativeHangWatchdogConfiguration`) runs independently
-  of MetricKit on the same `NativeCrashCapture` owner. Configure
-  `NativeArtifactIdentity` with exact project, release, environment, and
-  service values for hosted dSYM symbolication.
+- Storage and privacy: note all of these bounds when documenting setup: the
+  SDK retains up to `maxStoredReports` diagnostics in the owner-only private
+  crash directory, matches reports locally by process ID, and uploads none of
+  the 4 restricted fields (no raw MetricKit payload, no termination text, no
+  binary name, and no process ID).
+- Symbolication and optional integrations: configure `NativeArtifactIdentity`
+  with exact project, release, environment, and service values for hosted dSYM
+  symbolication. The same Apple diagnostics ship in `@logbrew/react-native`,
+  and the optional in-app hang watchdog (`NativeHangWatchdogConfiguration`)
+  runs independently of MetricKit on the same `NativeCrashCapture` owner.
 - Verify delivery with `logbrew read issues` before reporting success.
 
 ## Signed-out CLI setup
