@@ -16,8 +16,9 @@ issues or account problems in a public repository.
    instead of opening a duplicate.
 3. **Redact secrets and customer data.** Before you show any draft, remove
    API keys, DSNs, OAuth tokens, cookies, email addresses, customer payloads,
-   internal hostnames, and local paths. Replace each removed value with
-   `<redacted>`.
+   internal hostnames, and local file paths. Replace every removed value,
+   including local file paths, with `<redacted>`. Do not use any other
+   placeholder.
 4. **Fill in the triage fields.** Include the owning repository, package or
    binary version, and runtime and OS. Add minimal reproduction steps,
    expected and actual output with status code, and the sanitized error and
