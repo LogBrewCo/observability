@@ -207,6 +207,9 @@ export const onRequest = sequence(logbrewMiddleware({ flushOnRequest: true }), y
 
 - Set `fetchSpans: true` so the browser span and the server span of a
   same-site `fetch` share 1 trace.
+- To verify, open a page (including an on-demand server-rendered page) and read
+  the events back with `logbrew read logs` and `logbrew read issues` before you
+  report success.
 
 ## React
 
@@ -333,14 +336,18 @@ client = LogBrewClient.create(transport=HttpTransport())
 agent = create_agent(
     "anthropic:claude-sonnet-4-5",
     tools=[lookup_order],
-    middleware=[LogBrewMiddleware(client, agent_name="support", capture_metrics=True)],
+    middleware=[
+        LogBrewMiddleware(client, agent_name="support", capture_metrics=True),
+        *existing_middleware,  # retry and fallback middleware follow LogBrewMiddleware
+    ],
 )
 ```
 
-Place `LogBrewMiddleware` first in `middleware` so it wraps retry and fallback
-middleware. Options: `agent_name` (default `None`), `capture_errors` (default
-`True`), and `capture_metrics` (default `False`). It emits `invoke_agent`,
-`chat`, and `execute_tool` spans, plus issues for model or tool exceptions.
+Place `LogBrewMiddleware` first in `middleware`, ahead of any retry and fallback
+middleware, so it wraps them as the outermost layer. Options: `agent_name`
+(default `None`), `capture_errors` (default `True`), and `capture_metrics`
+(default `False`). It emits `invoke_agent`, `chat`, and `execute_tool` spans,
+plus issues for model or tool exceptions.
 
 ### LlamaIndex (`llama-index-observability-logbrew` 0.1.1+)
 
@@ -500,6 +507,9 @@ app.Run();
 
 ## Rust
 
+**Ask first** before adding crates, creating keys, or editing files. Show the
+exact commands and code changes, ask a direct question, and wait for a yes.
+
 Add the `logbrew` crate with `http`. Enable the opt-in `persistence` feature
 when buffered events must survive client drops, crashes, network outages, or
 process restarts:
@@ -530,18 +540,20 @@ client.log(
 `DiskQueueConfig` backs the bounded delivery queue with disk storage and zero
 new dependencies:
 
-- Owner-only permissions (`0700` queue directory and `0600` event files on
-  Unix): the client redacts, serializes, and checksums each event atomically
-  before capture returns, and never writes API keys to disk.
+- Keys and disk permissions: load the API key from `LOGBREW_SERVER_API_KEY`,
+  never from source code. The queue uses owner-only permissions (`0700`
+  directory and `0600` event files on Unix) and never writes API keys to disk.
+  Before capture returns, the client redacts, serializes, and checksums each
+  event atomically.
 - Single-owner directory lock: one client owns each queue directory at a time
   (a second live owner fails with `persistence_in_use`), while a restarted
   process reclaims a crashed owner's lock and replays valid events in FIFO
   order.
-- Startup recovery and background flush: recovery deletes truncated, tampered,
-  and leftover temporary files and counts discarded records in
-  `delivery_health().dropped_events`; pair `disk_queue` with
-  `build_with_owned_transport` so the background worker starts on open when
-  recovered events wait on disk.
+- Corruption recovery and background flush: on startup, recovery deletes
+  corrupt, truncated, tampered, and leftover temporary files and counts every
+  corrupt file it drops in `delivery_health().dropped_events`. Pair `disk_queue`
+  with `build_with_owned_transport` so the background worker flushes recovered
+  events on open.
 
 ## OpenTelemetry (OTLP)
 

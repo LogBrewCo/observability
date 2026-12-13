@@ -109,7 +109,8 @@ period has not ended is not counted as lost.
 ### 5. Read the sessions behind a number
 
 Every number has up to 5 examples, each with action IDs and trace IDs. Read
-one before you explain a drop.
+example sessions with `logbrew read actions --session` before you explain a
+drop or verify a funnel breakdown, and include this step in command plans.
 
 ```bash
 logbrew read actions --session "$SESSION_ID" --project "$PROJECT_ID" --since 24h --json
@@ -129,12 +130,14 @@ Next: <one action, such as the source to fund or the step to fix>
 
 The fields of each result and the funnel group keys are in
 [references/operations.md](references/operations.md).
-Confidence is low under 30 units in a group: say that 1 more conversion
-would move the rate a lot. Call a change from the previous period real only
-when `rate_change_significant` is true. Without LogBrew, report the period
-rate change as unverified instead of running a statistical test by hand. A shared time range does not prove that one step
-caused a drop. For a step that fails with errors, the debug-production
-skill finds the cause.
+Always use the 6-part report format above and state both checks below, even
+when listing commands to run later. Confidence is low under 30 units in a
+group: say that 1 more conversion would move the rate a lot. Call a change from
+the previous period real only when `rate_change_significant` is true. When
+answering from pasted numbers without LogBrew, report the period rate change as
+unverified instead of running a statistical test by hand. A shared time range
+does not prove that one step caused a drop. For a step that fails with errors,
+the debug-production skill finds the cause.
 
 ## Report a LogBrew bug
 
