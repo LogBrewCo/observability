@@ -183,6 +183,11 @@ export default defineNuxtConfig({
 
 ## Astro
 
+**Ask first** before creating keys, installing packages, or editing
+`astro.config` or `src/middleware.js`. Show each install command and file
+change with all values filled in, ask a direct question, and stop and wait for
+a yes before applying each step.
+
 Use a key of kind `browser` in `clientKey`.
 
 ```js
@@ -633,6 +638,9 @@ service:
 LogBrew maps `service.name` to service, `service.version` to release, and
 `deployment.environment.name` (or `deployment.environment`) to environment.
 Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
+Verify delivery with `logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
+(or with the MCP server, call `logs.list.v1` with `project_id`, `search`, and
+`since`).
 
 ### Infrastructure, platform, and CI guides
 
@@ -641,7 +649,11 @@ Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 | Fluent Bit | Fluent Bit 5.2+ `opentelemetry` output over OTLP/HTTP (`application/x-protobuf`, `compress: gzip`, no gRPC) with `opentelemetry_envelope` and `content_modifier` | [Fluent Bit](https://docs.logbrew.co/guides/fluent-bit) |
 | Vector | Vector 0.63+ `opentelemetry` sink over OTLP/HTTP (`encoding.codec: otlp`, `compression: gzip`, `auth.strategy: bearer`) with VRL `remap` for `resourceLogs` | [Vector](https://docs.logbrew.co/guides/vector) |
 | NGINX | JSON `log_format` with `escape=json` tailed by OpenTelemetry Collector Contrib `file_log`, W3C `traceparent` parsing, `file_storage` offsets, and OTLP/HTTP gzip | [NGINX](https://docs.logbrew.co/guides/nginx) |
+| Caddy | Redacted Caddy v2 JSON access logs (`format filter` + `wrap json`) shipped over OTLP/HTTP gzip with OpenTelemetry Collector Contrib or Vector | [Caddy](https://docs.logbrew.co/guides/caddy) |
 | systemd (`journald`) | OpenTelemetry Collector Contrib (`file_storage`) or Fluent Bit 5.2+ (`db`) with `systemd-journal` group permissions, cursor persistence, and unit filtering over OTLP/HTTP gzip | [systemd](https://docs.logbrew.co/guides/systemd) |
+| AWS ECS / Fargate | LogBrew SDKs, OpenTelemetry Collector sidecar, or FireLens over OTLP/HTTP with Secrets Manager and `SIGTERM` flush | [AWS ECS / Fargate](https://docs.logbrew.co/guides/aws-ecs) |
+| Azure Container Apps | LogBrew SDKs or an OpenTelemetry Collector sidecar with `secretRef`, revision mapping, and `SIGTERM` flush | [Azure Container Apps](https://docs.logbrew.co/guides/azure-container-apps) |
+| DigitalOcean | LogBrew SDKs on App Platform or Droplets, or Vector or OpenTelemetry Collector over OTLP/HTTP (App Platform `log_destinations` does not send OTLP/HTTP directly) | [DigitalOcean](https://docs.logbrew.co/guides/digitalocean) |
 | Fly.io | `fly-log-shipper` (Vector over NATS to OTLP/HTTP) or a LogBrew SDK mapping `FLY_APP_NAME` and `FLY_IMAGE_REF`; store keys with `fly secrets set` | [Fly.io](https://docs.logbrew.co/guides/fly-io) |
 | Railway | LogBrew SDK or OpenTelemetry OTLP/HTTP mapping `RAILWAY_SERVICE_NAME`, `RAILWAY_ENVIRONMENT_NAME`, and `RAILWAY_GIT_COMMIT_SHA`; store keys in Railway service variables | [Railway](https://docs.logbrew.co/guides/railway) |
 | Render | LogBrew SDK, OTLP/HTTP, or syslog-to-OTLP bridge mapping `RENDER_SERVICE_NAME` and `RENDER_GIT_COMMIT`; store keys in Render environment variables | [Render](https://docs.logbrew.co/guides/render) |
