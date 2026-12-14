@@ -110,9 +110,10 @@ the same command again; the CLI reuses its pending request.
    `LOGBREW_SERVER_API_KEY`. Do not write it in source files.
 4. Set the service name, the environment, and the release. The framework
    reference shows where each SDK reads them, for example from
-   `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE`. Take
-   the release from the deployment, such as `checkout-api@1.4.0` or a commit
-   SHA. Do not use `latest`, a branch name, or an empty value.
+   `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE`. Read
+   the release from a deployment or build identifier environment variable, such
+   as a deploy tag or commit SHA. Never hardcode a fixed literal like `1.0.0`,
+   `latest`, a branch name, or an empty value, even as a local default.
 5. Connect the existing logger to the SDK when the package supports it, so
    current logs flow without code changes at each call.
 6. Enable optional SDK features as needed:

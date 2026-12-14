@@ -37,6 +37,8 @@ clients never read it.
 | Svelte and SvelteKit | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/svelte` from npm | [Svelte](https://docs.logbrew.co/guides/svelte) | [`@logbrew/svelte`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-svelte) |
 | Astro | `@logbrew/astro`, `@logbrew/browser`, `@logbrew/sdk` from npm, with Astro 5 or later. Add `@logbrew/node` for server requests | [Astro](https://docs.logbrew.co/guides/astro) | [`@logbrew/astro`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-astro) |
 | React Native | `@logbrew/sdk`, `@logbrew/react-native` from npm | [React Native](https://docs.logbrew.co/guides/react-native) | [`@logbrew/react-native`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react-native) |
+| Cloudflare Workers | `@logbrew/sdk` from npm (edge-safe, no `@logbrew/node`) | [Cloudflare Workers](https://docs.logbrew.co/guides/cloudflare-workers) | [`@logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-js) |
+| AWS Lambda | `@logbrew/sdk`, `@logbrew/node` (Node.js) or `logbrew-sdk` (Python) | [AWS Lambda](https://docs.logbrew.co/guides/aws-lambda) | [`@logbrew/node`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-node), [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
 | RabbitMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/amqplib` from npm, with `amqplib` | [RabbitMQ](https://docs.logbrew.co/guides/rabbitmq) | [`@logbrew/amqplib`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-amqplib) |
 | AWS SQS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/aws-sqs` from npm, with `@aws-sdk/client-sqs` | [AWS SQS](https://docs.logbrew.co/guides/aws-sqs) | [`@logbrew/aws-sqs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-aws-sqs) |
 | BullMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/bullmq` from npm, with `bullmq` | [BullMQ](https://docs.logbrew.co/guides/bullmq) | [`@logbrew/bullmq`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-bullmq) |
@@ -116,11 +118,11 @@ app.get("/orders/:orderId", defineHandler((c) => {
 - Each request creates a span named with the method and the matched route
   template, such as `GET /orders/:orderId`. A valid W3C `traceparent`
   continues the incoming trace.
-- The middleware captures `c.error` and thrown errors as issues with the
-  mechanism `hono.onError`. It skips 4xx errors such as
-  `new HTTPException(404)` unless you set `captureClientErrors: true`.
-- To use `app.onError`, add `logbrewHonoErrorHandler({ fallback })`. With both
-  active, LogBrew captures each error 1 time.
+- Error capture scope (state all 3 behaviors in the setup plan): thrown errors
+  and `c.error` become issues with mechanism `hono.onError`; 4xx errors such as
+  `new HTTPException(404)` are skipped unless you set `captureClientErrors: true`;
+  and adding `logbrewHonoErrorHandler({ fallback })` to `app.onError` alongside
+  the middleware still captures each error 1 time.
 - Set `captureRequestMetrics: true` to send the `http.server.duration`
   histogram. Pass `createLogBrewHonoLogger({ forward: console.log })` to
   `logger()` from `hono/logger` to connect the request logger.
@@ -277,8 +279,11 @@ logger.addHandler(logbrew.logging_handler)
 ```
 
 `init_logbrew` reads the key from `LOGBREW_SERVER_API_KEY`.
-`environment` defaults to `LOGBREW_ENVIRONMENT`, then `production`. The
-release comes from `LOGBREW_RELEASE` when it is set.
+`environment` defaults to `LOGBREW_ENVIRONMENT`, then `production`. Read the
+release from `LOGBREW_RELEASE` set by a deployment or build identifier
+environment variable (such as a deploy tag or commit SHA). Never hardcode a
+fixed literal like `1.0.0`, `latest`, or a branch name, even as a local
+default.
 
 ## Django
 
@@ -378,10 +383,11 @@ logger.addHandler(LogBrewLoggingHandler(client))
 Call `instrument_llama_index` once before the first query or agent run. It uses
 the LlamaIndex instrumentation module rather than the legacy callback manager.
 Options: `capture_errors` (default `True`) and `capture_metrics` (default
-`False`). The handler keeps the active trace open during runs so
-`LogBrewLoggingHandler` records carry trace and span IDs and issues include
-trace breadcrumbs (`llama-index-core` 0.14.22+ propagates the trace into sync
-tool worker threads; write tools as `async def` on older releases).
+`False`). Attach `LogBrewLoggingHandler(client)` to the app logger and note
+both effects in the setup plan: `LogBrewLoggingHandler` attaches active trace
+and span IDs to logs and includes trace breadcrumbs on issues
+(`llama-index-core` 0.14.22+ propagates the trace into sync tool worker
+threads; write tools as `async def` on older releases).
 
 ### Opt-in GenAI metrics (`capture_metrics=True`)
 
