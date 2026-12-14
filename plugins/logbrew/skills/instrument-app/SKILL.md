@@ -6,8 +6,7 @@ license: MIT
 
 # Instrument an app
 
-An accepted send is not proof. Step 6 reads the test event back from
-LogBrew.
+An accepted send is not proof; verify delivery in step 6.
 
 ## Rules
 
@@ -29,13 +28,12 @@ LogBrew.
 
 ## Ask first
 
-Steps that create, install, record, or edit anything say **Ask first**. Before
-each mutating step, show the exact command or file change with all values
-filled in, ask a direct yes/no question (such as "Shall I apply this step?"),
-and wait for a yes before proceeding to the next step; the initial request is
-not a yes, so skip unapproved steps and note them in the report. In written
-plans, mark each mutating step with **Ask first**, note that you wait for
-approval before each step individually, and ask to begin the first one.
+For every step marked **Ask first** (installing, creating, recording, or
+editing), show the exact command or file change with values filled in, ask a
+direct yes/no question (such as "Shall I apply this step?"), and wait for
+approval individually before continuing; the initial request is not approval,
+so skip unapproved steps and note them in the report. In written plans, mark
+each mutating step **Ask first** and ask to begin the first one.
 
 ## Steps
 
@@ -69,34 +67,25 @@ it instead of adding a LogBrew SDK (OTLP setup is in
 
 ### 3. Get a project and a key
 
-When the person confirms an ingest key and project ID already exist in the
-environment or a repo env file, skip browser sign-in: **Ask first** before
-running `logbrew setup --yes --json` (it installs packages and modifies project
-files; see [references/frameworks.md](references/frameworks.md#signed-out-cli-setup))
-and go to step 6.
+**Ask first** before running any setup or key-creation command below:
 
-Otherwise, check CLI access:
-
-```bash
-logbrew status --json
-```
-
-If it reports no authentication, ask a person to run `logbrew login` once,
-then continue. The CLI writes the key to a new owner-only file and never
-prints it.
-
-**Ask first.** Pick `projects create` (new project) or `projects keys create`
-(existing project):
+- **Existing ingest key and project ID in env or repo env file:** skip browser
+  sign-in, run `logbrew setup --yes --json` (it installs packages and edits
+  files; see
+  [references/frameworks.md](references/frameworks.md#signed-out-cli-setup)),
+  and go to step 6.
+- **Otherwise:** check CLI access with `logbrew status --json`. If
+  unauthenticated, ask the person to run `logbrew login` once. Then run
+  `projects create` (new project) or `projects keys create` (existing project),
+  or let the person create the key in the dashboard. The CLI writes the key
+  to a new owner-only file without printing it; read `project.id` from the
+  result:
 
 ```bash
 install -d -m 700 "$HOME/.logbrew"
 logbrew projects create "$APP_NAME" --runtime "$RUNTIME" --environment development --ingest-key-file "$HOME/.logbrew/$APP_NAME.ingest" --json
 logbrew projects keys create "$PROJECT_ID" --kind server --label "$APP_NAME server" --ingest-key-file "$HOME/.logbrew/$APP_NAME.ingest" --json
 ```
-
-Run only the approved command (or let the person run it or create the key in
-the dashboard). Read `project.id` from the result; the destination file must
-not exist.
 
 ### 4. Install the SDK and add the setup code
 
@@ -157,12 +146,10 @@ traffic):
 logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json
 ```
 
-Only if you triggered a handled test error or debug crash in step 5, verify
-that specific test error with
+Only if you triggered a handled test error in step 5, verify it with
 `logbrew read issues --project "$PROJECT_ID" --since 1h --json` (narrow with
 `--environment development` or `--service "$SERVICE"` when available) and read
-structured metadata fields (`id`, `service`, `environment`, `release`, `status`)
-rather than raw payload text.
+structured metadata fields first.
 
 Omit `--project` when `LOGBREW_TOKEN` holds a project read key or a default
 project is set (see
@@ -171,15 +158,10 @@ MCP and OTLP read-back variants are in
 [references/frameworks.md](references/frameworks.md#opentelemetry-otlp).
 
 Check that the event has the expected service, environment, and release.
-If the list is empty:
-
-1. Wait 10 seconds and read again, 3 times at most.
-2. Compare the project, environment, release, and time range with the
-   event that you sent.
-3. Make sure that the app flushes or shuts down the SDK client before the
-   process exits.
-4. Read the SDK delivery error. `unauthenticated` means the ingest key is
-   wrong; a new CLI login does not fix it.
+If the list is empty: wait 10 seconds and retry at most 3 times; verify the
+queried project, environment, release, and time range match the sent event;
+ensure the SDK flushes or shuts down before exit; and check SDK delivery errors
+(`unauthenticated` means a bad ingest key, not CLI login).
 
 Do not report success until the read-back shows the event. If you cannot
 run the read-back, give the person the commands above with the project ID
