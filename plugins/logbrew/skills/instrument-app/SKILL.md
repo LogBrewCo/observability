@@ -30,10 +30,10 @@ LogBrew.
 
 Steps that create, install, record, or edit anything say **Ask first**. Show
 the exact command or change with all values filled in, ask a direct question
-(such as "Shall I apply these changes?"), and wait for a yes. The initial
-request is not a yes; without approval, skip the step and note it in the
-report. In written plans, mark each create, install, or file-edit step with
-**Ask first**, and end by asking for approval before applying any change.
+(such as "Shall I apply these changes?"), and wait for a yes; the initial
+request is not a yes, so skip unapproved steps and note them in the report.
+In written plans, mark each such step with **Ask first** and ask for approval
+at the end.
 
 ## Steps
 
@@ -79,14 +79,12 @@ logbrew status --json
 ```
 
 If it reports no authentication, ask a person to run `logbrew login` once,
-then continue. Then create a project, or a key for an existing project. The
-CLI writes the key to a new owner-only file and never prints it.
+then continue. The CLI writes the key to a new owner-only file and never
+prints it.
 
-Pick 1 of the 2 `logbrew` commands below: `projects create` for a new
-project, or `projects keys create` for an existing one.
-
-**Ask first.** Show the `install` command and the `logbrew` command that
-you picked, with the name, runtime, and file path filled in.
+**Ask first.** Show `install` and 1 of the 2 `logbrew` commands below
+(`projects create` for a new project, or `projects keys create` for an
+existing one) with the name, runtime, and file path filled in:
 
 ```bash
 install -d -m 700 "$HOME/.logbrew"
@@ -95,9 +93,9 @@ logbrew projects keys create "$PROJECT_ID" --kind server --label "$APP_NAME serv
 ```
 
 Run only the command that you picked. Use `--kind cli` (or `server`) for Claude
-Code OTLP telemetry. Read `project.id` from the
-result. The destination file must not exist. If the result is unclear, run
-the same command again; the CLI reuses its pending request.
+Code OTLP telemetry. Read `project.id` from the result. The destination file
+must not exist. If the result is unclear, run the same command again; the CLI
+reuses its pending request.
 
 ### 4. Install the SDK and add the setup code
 
