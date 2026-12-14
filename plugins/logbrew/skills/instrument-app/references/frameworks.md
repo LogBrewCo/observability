@@ -21,41 +21,47 @@ clients never read it.
 
 ## Packages
 
-| Runtime or framework | Packages | Package README |
-| --- | --- | --- |
-| Node.js | `@logbrew/sdk`, `@logbrew/node` from npm | [`@logbrew/node`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-node) |
-| Express | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/express` from npm, with `express` | [`@logbrew/express`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-express) |
-| Fastify | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/fastify` from npm, with `fastify` | [`@logbrew/fastify`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-fastify) |
-| Hono | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/hono` from npm, with `hono` 5 or later | [`@logbrew/hono`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-hono) |
-| NestJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/nestjs` from npm, with `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs` | [`@logbrew/nestjs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nestjs) |
-| Next.js | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/next` from npm, with `next`, `react`, `react-dom` | [`@logbrew/next`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-next) |
-| React | `@logbrew/sdk`, `@logbrew/react` from npm, with `react` | [`@logbrew/react`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react) |
-| Browser | `@logbrew/sdk`, `@logbrew/browser` from npm | [`@logbrew/browser`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-browser) |
-| Vue | `@logbrew/sdk`, `@logbrew/vue` from npm | [`@logbrew/vue`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-vue) |
-| Nuxt | `@logbrew/nuxt`, `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, `@logbrew/sdk` from npm, with Nuxt 4 or later | [`@logbrew/nuxt`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nuxt) |
-| Angular | `@logbrew/sdk`, `@logbrew/angular` from npm | [`@logbrew/angular`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-angular) |
-| Svelte and SvelteKit | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/svelte` from npm | [`@logbrew/svelte`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-svelte) |
-| Astro | `@logbrew/astro`, `@logbrew/browser`, `@logbrew/sdk` from npm, with Astro 5 or later. Add `@logbrew/node` for server requests | [`@logbrew/astro`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-astro) |
-| React Native | `@logbrew/sdk`, `@logbrew/react-native` from npm | [`@logbrew/react-native`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react-native) |
-| Python | `logbrew-sdk` from PyPI | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
-| FastAPI | `logbrew-fastapi` from PyPI | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
-| Django | `logbrew-sdk`, `logbrew-django` from PyPI | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
-| Flask | `logbrew-sdk`, `logbrew-flask` from PyPI | [`logbrew-flask`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_flask) |
-| LangChain (Python) | `logbrew-sdk`, `langchain-logbrew` (0.1.1+) from PyPI, with `langchain` 1.0+ | [`langchain-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/langchain_logbrew) |
-| LlamaIndex (Python) | `logbrew-sdk`, `llama-index-observability-logbrew` (0.1.1+) from PyPI, with `llama-index-core` 0.14+ and `llama-index-workflows` 2.16+ | [`llama-index-observability-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/llama_index_observability_logbrew) |
-| Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
-| Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
-| Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
-| PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
-| Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
-| Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
-| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (0.2.4 or later for Android crash and ANR reporting) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
-| .NET | `LogBrew` from NuGet | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
-| ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
-| Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
-| Unity | `co.logbrew.unity` from OpenUPM | [`logbrew-unity`](https://github.com/LogBrewCo/sdk/tree/main/unity/logbrew-unity) |
-| C | Source and header client | [`logbrew-c`](https://github.com/LogBrewCo/sdk/tree/main/c/logbrew-c) |
-| C++ | CMake `FetchContent`; `logbrew setup --json` prints the block | [`logbrew-cpp`](https://github.com/LogBrewCo/sdk/tree/main/cpp/logbrew-cpp) |
+| Runtime or framework | Packages | Guide | Package README |
+| --- | --- | --- | --- |
+| Node.js | `@logbrew/sdk`, `@logbrew/node` from npm | [Node.js](https://docs.logbrew.co/guides/node-logging) | [`@logbrew/node`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-node) |
+| Express | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/express` from npm, with `express` | [Express](https://docs.logbrew.co/guides/express-logging) | [`@logbrew/express`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-express) |
+| Fastify | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/fastify` from npm, with `fastify` | [Fastify](https://docs.logbrew.co/guides/fastify) | [`@logbrew/fastify`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-fastify) |
+| Hono | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/hono` from npm, with `hono` 5 or later | [Hono](https://docs.logbrew.co/guides/hono) | [`@logbrew/hono`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-hono) |
+| NestJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/nestjs` from npm, with `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs` | [NestJS](https://docs.logbrew.co/guides/nestjs) | [`@logbrew/nestjs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nestjs) |
+| Next.js | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/next` from npm, with `next`, `react`, `react-dom` | [Next.js](https://docs.logbrew.co/guides/nextjs) | [`@logbrew/next`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-next) |
+| React | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/react` from npm, with `react` | [React](https://docs.logbrew.co/guides/react) | [`@logbrew/react`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react) |
+| Browser | `@logbrew/sdk`, `@logbrew/browser` from npm | [Browser](https://docs.logbrew.co/guides/browser) | [`@logbrew/browser`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-browser) |
+| Vue | `@logbrew/sdk`, `@logbrew/vue` from npm | [Vue](https://docs.logbrew.co/guides/vue) | [`@logbrew/vue`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-vue) |
+| Nuxt | `@logbrew/nuxt`, `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, `@logbrew/sdk` from npm, with Nuxt 4 or later | [Nuxt](https://docs.logbrew.co/guides/nuxt) | [`@logbrew/nuxt`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nuxt) |
+| Angular | `@logbrew/sdk`, `@logbrew/angular` from npm | [Angular](https://docs.logbrew.co/guides/angular) | [`@logbrew/angular`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-angular) |
+| Svelte and SvelteKit | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/svelte` from npm | [Svelte](https://docs.logbrew.co/guides/svelte) | [`@logbrew/svelte`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-svelte) |
+| Astro | `@logbrew/astro`, `@logbrew/browser`, `@logbrew/sdk` from npm, with Astro 5 or later. Add `@logbrew/node` for server requests | [Astro](https://docs.logbrew.co/guides/astro) | [`@logbrew/astro`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-astro) |
+| React Native | `@logbrew/sdk`, `@logbrew/react-native` from npm | [React Native](https://docs.logbrew.co/guides/react-native) | [`@logbrew/react-native`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react-native) |
+| RabbitMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/amqplib` from npm, with `amqplib` | [RabbitMQ](https://docs.logbrew.co/guides/rabbitmq) | [`@logbrew/amqplib`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-amqplib) |
+| AWS SQS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/aws-sqs` from npm, with `@aws-sdk/client-sqs` | [AWS SQS](https://docs.logbrew.co/guides/aws-sqs) | [`@logbrew/aws-sqs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-aws-sqs) |
+| BullMQ | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/bullmq` from npm, with `bullmq` | [BullMQ](https://docs.logbrew.co/guides/bullmq) | [`@logbrew/bullmq`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-bullmq) |
+| KafkaJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/kafkajs` from npm, with `kafkajs` | [KafkaJS](https://docs.logbrew.co/guides/kafka) | [`@logbrew/kafkajs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-kafkajs) |
+| Python | `logbrew-sdk` from PyPI | [Python](https://docs.logbrew.co/guides/python-logging) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
+| FastAPI | `logbrew-fastapi` from PyPI | [FastAPI](https://docs.logbrew.co/guides/fastapi) | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
+| Django | `logbrew-sdk`, `logbrew-django` from PyPI | [Django](https://docs.logbrew.co/guides/django) | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
+| Flask | `logbrew-sdk`, `logbrew-flask` from PyPI | [Flask](https://docs.logbrew.co/guides/flask) | [`logbrew-flask`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_flask) |
+| LangChain (Python) | `logbrew-sdk`, `langchain-logbrew` (0.1.1+) from PyPI, with `langchain` 1.0+ | [LangChain](https://docs.logbrew.co/guides/langchain) | [`langchain-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/langchain_logbrew) |
+| LlamaIndex (Python) | `logbrew-sdk`, `llama-index-observability-logbrew` (0.1.1+) from PyPI, with `llama-index-core` 0.14+ and `llama-index-workflows` 2.16+ | [LlamaIndex](https://docs.logbrew.co/guides/llamaindex) | [`llama-index-observability-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/llama_index_observability_logbrew) |
+| OpenAI Agents SDK (Python) | `logbrew-sdk`, `openai-agents-logbrew` from PyPI, with `openai-agents` 0.2.0+ | [OpenAI Agents SDK](https://docs.logbrew.co/guides/openai-agents) | [`openai-agents-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/openai_agents_logbrew) |
+| Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [Go](https://docs.logbrew.co/guides/go) | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
+| Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [Gin](https://docs.logbrew.co/guides/gin) | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
+| Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [Ruby](https://docs.logbrew.co/guides/ruby), [Rails](https://docs.logbrew.co/guides/rails) | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
+| PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [PHP](https://docs.logbrew.co/guides/php), [Laravel](https://docs.logbrew.co/guides/laravel), [Symfony](https://docs.logbrew.co/guides/symfony) | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
+| Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [Rust](https://docs.logbrew.co/guides/rust) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
+| Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [Java](https://docs.logbrew.co/guides/java) | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
+| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| .NET | `LogBrew` from NuGet | [SDK guide](https://docs.logbrew.co/guides/sdk-ingestion) | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
+| ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [ASP.NET Core](https://docs.logbrew.co/guides/aspnetcore) | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
+| Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [Swift](https://docs.logbrew.co/guides/swift) | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
+| Objective-C | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrewObjC` product, or copy the source files | [Objective-C](https://docs.logbrew.co/guides/objc) | [`logbrew-objc`](https://github.com/LogBrewCo/sdk/tree/main/objc/logbrew-objc) |
+| Unity | `co.logbrew.unity` from OpenUPM | [Unity](https://docs.logbrew.co/guides/unity) | [`logbrew-unity`](https://github.com/LogBrewCo/sdk/tree/main/unity/logbrew-unity) |
+| C | Source and header client | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-c`](https://github.com/LogBrewCo/sdk/tree/main/c/logbrew-c) |
+| C++ | CMake `FetchContent`; `logbrew setup --json` prints the block | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-cpp`](https://github.com/LogBrewCo/sdk/tree/main/cpp/logbrew-cpp) |
 
 ## Express
 
@@ -870,7 +876,7 @@ sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
 
 ## Other runtimes
 
-Open the package README from the table. It shows the install and setup
+Open the guide or package README from the table. It shows the install and setup
 code, and most READMEs have a "Read Events Back" section. Use the HTTP
 transport of the released package; a recording or preview transport sends
 nothing.
