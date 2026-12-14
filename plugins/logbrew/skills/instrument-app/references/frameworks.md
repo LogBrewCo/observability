@@ -329,10 +329,11 @@ The initializer reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`,
 
 ## Python AI frameworks
 
-Both packages require Python 3.10 or newer, load `LOGBREW_SERVER_API_KEY`
-through `LogBrewClient.create(transport=HttpTransport())`, and require
-`client.shutdown()` before short scripts or jobs exit. Neither package sends
-prompts, model output, documents, or tool arguments.
+Both packages require Python 3.10 or newer. State all 3 key, lifecycle, and
+privacy rules in the setup plan: load `LOGBREW_SERVER_API_KEY` from the
+environment through `LogBrewClient.create(transport=HttpTransport())`, call
+`client.shutdown()` before short scripts or jobs exit, and note that neither
+package sends prompts, model output, documents, or tool arguments.
 
 ### LangChain (`langchain-logbrew` 0.1.1+)
 
@@ -633,7 +634,7 @@ LogBrew maps `service.name` to service, `service.version` to release, and
 `deployment.environment.name` (or `deployment.environment`) to environment.
 Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 
-### Infrastructure and platform guides
+### Infrastructure, platform, and CI guides
 
 | Platform or shipper | Setup summary | Guide |
 | --- | --- | --- |
@@ -643,6 +644,11 @@ Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 | systemd (`journald`) | OpenTelemetry Collector Contrib (`file_storage`) or Fluent Bit 5.2+ (`db`) with `systemd-journal` group permissions, cursor persistence, and unit filtering over OTLP/HTTP gzip | [systemd](https://docs.logbrew.co/guides/systemd) |
 | Fly.io | `fly-log-shipper` (Vector over NATS to OTLP/HTTP) or a LogBrew SDK mapping `FLY_APP_NAME` and `FLY_IMAGE_REF`; store keys with `fly secrets set` | [Fly.io](https://docs.logbrew.co/guides/fly-io) |
 | Railway | LogBrew SDK or OpenTelemetry OTLP/HTTP mapping `RAILWAY_SERVICE_NAME`, `RAILWAY_ENVIRONMENT_NAME`, and `RAILWAY_GIT_COMMIT_SHA`; store keys in Railway service variables | [Railway](https://docs.logbrew.co/guides/railway) |
+| Render | LogBrew SDK, OTLP/HTTP, or syslog-to-OTLP bridge mapping `RENDER_SERVICE_NAME` and `RENDER_GIT_COMMIT`; store keys in Render environment variables | [Render](https://docs.logbrew.co/guides/render) |
+| Heroku | LogBrew SDK, Fir Telemetry Drains over OTLP/HTTP, or Cedar Logplex bridge mapping `HEROKU_APP_NAME` and `HEROKU_BUILD_COMMIT` (or `HEROKU_SLUG_COMMIT`) via Dyno Metadata | [Heroku](https://docs.logbrew.co/guides/heroku) |
+| GitLab CI | OTLP/HTTP job logs and traces in `after_script` plus CLI deployment tracking mapping `CI_COMMIT_SHA`; store keys as masked protected CI/CD variables | [GitLab CI](https://docs.logbrew.co/guides/gitlab-ci) |
+| CircleCI | OTLP/HTTP job logs and traces in a `run` step with `when: always` plus CLI deployment tracking mapping `CIRCLE_SHA1`; store keys in CircleCI Contexts | [CircleCI](https://docs.logbrew.co/guides/circleci) |
+| Buildkite | `post-command` plugin (`LogBrewCo/logbrew-buildkite-plugin#v1.0.1`) sending step logs and failure issues to `POST /v1/events` with `LOGBREW_SERVER_API_KEY` | [Buildkite plugin](https://github.com/LogBrewCo/logbrew-buildkite-plugin#v1.0.1) |
 
 ### Claude Code OpenTelemetry monitoring
 
@@ -871,6 +877,11 @@ let replay = try crashCapture.replayPendingReports(in: client, transport: transp
 
 ## Signed-out CLI setup
 
+**Ask first** before running `logbrew setup --yes --json` because `--yes`
+installs packages and modifies project files. Show the exact command, ask a
+direct question for confirmation (such as "Shall I run `logbrew setup --yes --json`?"),
+and wait for a yes.
+
 When the `logbrew` CLI is not signed in, `logbrew setup --yes --json` (or
 `logbrew setup --yes --project "$PROJECT_ID" --json`) runs without browser
 sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
@@ -884,12 +895,12 @@ sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
 - Setup behavior: skips browser sign-in, installs the SDK, writes init code,
   keeps existing env values without writing a placeholder key, and verifies the
   key directly through SDK ingest (accepting HTTP `200` or `202` confirmation).
-- Fail-closed guards: rejects invalid ingest keys, invalid or conflicting
-  project UUIDs, and symlinked env files before completing setup.
-- Approval and read-back: ask first before running `logbrew setup --yes --json`
-  because `--yes` installs packages and modifies files. Then verify event
-  read-back in step 6 (or give the person the read-back command when no CLI read
-  access is configured).
+- Fail-closed guards (state all 3 in setup plans): fails closed on rejected
+  ingest keys, invalid or conflicting project UUIDs, and symlinked env files
+  before completing setup.
+- Read-back verification: after setup completes, verify event delivery in step
+  6 with `logbrew read logs --search` (or give the person the read-back command
+  and state that delivery is not proven when no CLI read access is configured).
 
 ## Other runtimes
 
