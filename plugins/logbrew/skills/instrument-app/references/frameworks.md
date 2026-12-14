@@ -633,6 +633,17 @@ LogBrew maps `service.name` to service, `service.version` to release, and
 `deployment.environment.name` (or `deployment.environment`) to environment.
 Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 
+### Infrastructure and platform guides
+
+| Platform or shipper | Setup summary | Guide |
+| --- | --- | --- |
+| Fluent Bit | Fluent Bit 5.2+ `opentelemetry` output over OTLP/HTTP (`application/x-protobuf`, `compress: gzip`, no gRPC) with `opentelemetry_envelope` and `content_modifier` | [Fluent Bit](https://docs.logbrew.co/guides/fluent-bit) |
+| Vector | Vector 0.63+ `opentelemetry` sink over OTLP/HTTP (`encoding.codec: otlp`, `compression: gzip`, `auth.strategy: bearer`) with VRL `remap` for `resourceLogs` | [Vector](https://docs.logbrew.co/guides/vector) |
+| NGINX | JSON `log_format` with `escape=json` tailed by OpenTelemetry Collector Contrib `file_log`, W3C `traceparent` parsing, `file_storage` offsets, and OTLP/HTTP gzip | [NGINX](https://docs.logbrew.co/guides/nginx) |
+| systemd (`journald`) | OpenTelemetry Collector Contrib (`file_storage`) or Fluent Bit 5.2+ (`db`) with `systemd-journal` group permissions, cursor persistence, and unit filtering over OTLP/HTTP gzip | [systemd](https://docs.logbrew.co/guides/systemd) |
+| Fly.io | `fly-log-shipper` (Vector over NATS to OTLP/HTTP) or a LogBrew SDK mapping `FLY_APP_NAME` and `FLY_IMAGE_REF`; store keys with `fly secrets set` | [Fly.io](https://docs.logbrew.co/guides/fly-io) |
+| Railway | LogBrew SDK or OpenTelemetry OTLP/HTTP mapping `RAILWAY_SERVICE_NAME`, `RAILWAY_ENVIRONMENT_NAME`, and `RAILWAY_GIT_COMMIT_SHA`; store keys in Railway service variables | [Railway](https://docs.logbrew.co/guides/railway) |
+
 ### Claude Code OpenTelemetry monitoring
 
 Claude Code emits OpenTelemetry metrics and logs over OTLP/HTTP to
