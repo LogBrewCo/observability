@@ -56,7 +56,7 @@ clients never read it.
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [PHP](https://docs.logbrew.co/guides/php), [Laravel](https://docs.logbrew.co/guides/laravel), [Symfony](https://docs.logbrew.co/guides/symfony) | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
 | Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [Rust](https://docs.logbrew.co/guides/rust) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [Java](https://docs.logbrew.co/guides/java) | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
-| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (current 0.2.5; 0.2.4 or later for Android crash and ANR reporting) | [Kotlin](https://docs.logbrew.co/guides/kotlin), [Android](https://docs.logbrew.co/guides/android) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
 | .NET | `LogBrew` from NuGet | [SDK guide](https://docs.logbrew.co/guides/sdk-ingestion) | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
 | ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [ASP.NET Core](https://docs.logbrew.co/guides/aspnetcore) | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
 | Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [Swift](https://docs.logbrew.co/guides/swift) | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
@@ -336,9 +336,10 @@ The initializer reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`,
 
 Both packages require Python 3.10 or newer. State all 3 key, lifecycle, and
 privacy rules in the setup plan: load `LOGBREW_SERVER_API_KEY` from the
-environment through `LogBrewClient.create(transport=HttpTransport())`, call
-`client.shutdown()` before short scripts or jobs exit, and note that neither
-package sends prompts, model output, documents, or tool arguments.
+environment through `LogBrewClient.create(transport=HttpTransport())`, include
+an active `client.shutdown()` call (not commented out) before short scripts or
+jobs exit, and note that neither package sends prompts, model output,
+documents, or tool arguments.
 
 ### LangChain (`langchain-logbrew` 0.1.1+)
 
@@ -360,6 +361,11 @@ agent = create_agent(
         *existing_middleware,  # retry and fallback middleware follow LogBrewMiddleware
     ],
 )
+
+try:
+    agent.invoke({"messages": [{"role": "user", "content": "Where is order 42?"}]})
+finally:
+    client.shutdown()
 ```
 
 Place `LogBrewMiddleware` first in `middleware`, ahead of any retry and fallback
@@ -375,6 +381,7 @@ python3 -m pip install llama-index-observability-logbrew
 ```
 
 ```python
+import asyncio
 import logging
 from logbrew_sdk import HttpTransport, LogBrewClient, LogBrewLoggingHandler
 from llama_index.observability.logbrew import instrument_llama_index
@@ -384,6 +391,11 @@ instrument_llama_index(client, capture_metrics=True)
 
 logger = logging.getLogger("support-agent")
 logger.addHandler(LogBrewLoggingHandler(client))
+
+try:
+    asyncio.run(run_agent())
+finally:
+    client.shutdown()
 ```
 
 Call `instrument_llama_index` once before the first query or agent run. It uses
@@ -494,7 +506,7 @@ func must(err error) {
 
 ```ruby
 # Gemfile
-gem "logbrew-sdk", "~> 0.1.18"
+gem "logbrew-sdk", "~> 0.1.22"
 ```
 
 ```bash
@@ -569,11 +581,12 @@ disk storage and zero new dependencies), note these 3 operational behaviors:
   (a second live owner fails with `persistence_in_use`), while a restarted
   process reclaims a crashed owner's lock and replays valid events in FIFO
   order.
-- Corruption recovery and background flush: on startup, recovery deletes
-  corrupt, truncated, tampered, and leftover temporary files and counts every
-  dropped corrupt file in `delivery_health().dropped_events` (document this
-  counter so operators can monitor corruption drops). Pair `disk_queue` with
-  `build_with_owned_transport` so the background worker flushes recovered
+- Corruption recovery and background flush: on startup, the SDK skips
+  unreadable, truncated, or checksum-invalid records inside its own queue
+  directory while replaying every valid event in FIFO order, and counts
+  discarded corrupt entries in `delivery_health().dropped_events` (document
+  this counter so operators can monitor corruption drops). Pair `disk_queue`
+  with `build_with_owned_transport` so the background worker flushes recovered
   events on open.
 
 ## OpenTelemetry (OTLP)
@@ -650,6 +663,8 @@ Verify delivery with `logbrew read logs --project "$PROJECT_ID" --search "$MARKE
 | Vector | Vector 0.63+ `opentelemetry` sink over OTLP/HTTP (`encoding.codec: otlp`, `compression: gzip`, `auth.strategy: bearer`) with VRL `remap` for `resourceLogs` | [Vector](https://docs.logbrew.co/guides/vector) |
 | NGINX | JSON `log_format` with `escape=json` tailed by OpenTelemetry Collector Contrib `file_log`, W3C `traceparent` parsing, `file_storage` offsets, and OTLP/HTTP gzip | [NGINX](https://docs.logbrew.co/guides/nginx) |
 | Caddy | Redacted Caddy v2 JSON access logs (`format filter` + `wrap json`) shipped over OTLP/HTTP gzip with OpenTelemetry Collector Contrib or Vector | [Caddy](https://docs.logbrew.co/guides/caddy) |
+| HAProxy | HAProxy 2.8/3.0 JSON `log-format` with `json(utf8s)`, query-free path, timers, and W3C `traceparent` shipped over OTLP/HTTP gzip via OpenTelemetry Collector Contrib (`syslog` or `file_log`) or Vector | [HAProxy](https://docs.logbrew.co/guides/haproxy) |
+| Apache HTTP Server | Apache 2.4 `mod_log_config` JSON access logs (`%U`, `%>s`, `%D`, `%B`, `traceparent`) and `ErrorLogFormat` shipped over OTLP/HTTP gzip via OpenTelemetry Collector Contrib or Vector | [Apache HTTP Server](https://docs.logbrew.co/guides/apache) |
 | systemd (`journald`) | OpenTelemetry Collector Contrib (`file_storage`) or Fluent Bit 5.2+ (`db`) with `systemd-journal` group permissions, cursor persistence, and unit filtering over OTLP/HTTP gzip | [systemd](https://docs.logbrew.co/guides/systemd) |
 | AWS ECS / Fargate | LogBrew SDKs, OpenTelemetry Collector sidecar, or FireLens over OTLP/HTTP with Secrets Manager and `SIGTERM` flush | [AWS ECS / Fargate](https://docs.logbrew.co/guides/aws-ecs) |
 | Azure Container Apps | LogBrew SDKs or an OpenTelemetry Collector sidecar with `secretRef`, revision mapping, and `SIGTERM` flush | [Azure Container Apps](https://docs.logbrew.co/guides/azure-container-apps) |
@@ -736,7 +751,8 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 
 ## Kotlin Android crash and ANR reporting
 
-Add `co.logbrew:logbrew-kotlin:0.2.4` or later. Call
+Add `co.logbrew:logbrew-kotlin:0.2.5` (minimum `co.logbrew:logbrew-kotlin:0.2.4`
+for Android crash and ANR reporting). Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
 `Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
 `apiKey`, never a `server`, `read`, or other key kind. Android apps never read
@@ -765,7 +781,7 @@ class ShopApplication : Application() {
   custom endpoint, headers, or timeouts). The first launch with crash
   reporting installed reports no earlier ANRs or native crashes. The SDK sends
   no exception message and no ANR description.
-- The store keeps the 16 newest reports and deletes a report only after the
+- The store keeps the 16 newest reports and clears a report only after the
   API accepts it or rejects it as invalid. A `429` with `Retry-After` or
   `code: "rate_limited"` waits and sends again.
 - If the app has its own crash handler, report from it with
@@ -845,47 +861,82 @@ as the primary read-back check before reporting success.
 the package addition and code changes, ask a direct question, and wait for a
 yes.
 
-On iOS, keep the single-owner `NativeCrashCapture` installed and alive for the
-lifetime of the app. It tracks active, background, and normal exit transitions.
-On the next launch, an unfinished foreground run produces a fatal
-`foreground_termination` issue timestamped at detection. LogBrew skips this
-inference after a clean exit, reboot, app or OS update, or a fatal report for
-the same run. When KSCrash recorded critical memory pressure or a memory limit,
-the issue reports `"Possible memory termination"` (the marker alone cannot
-confirm the cause).
-
-Await MetricKit diagnostics before reading or replaying pending reports so
-MetricKit can identify the cause and supply native frames:
+Add `https://github.com/LogBrewCo/sdk.git` (from `0.1.28`) in `Package.swift`
+with both the `LogBrew` and `LogBrewCrash` products:
 
 ```swift
+// Package.swift
+.package(url: "https://github.com/LogBrewCo/sdk.git", from: "0.1.28")
+// Target dependencies: .product(name: "LogBrew", package: "sdk"), .product(name: "LogBrewCrash", package: "sdk")
+```
+
+Keep 1 single-owner `NativeCrashCapture` instance installed and strongly
+retained for the app lifetime, configure `NativeArtifactIdentity` for hosted
+dSYM symbolication, and await `waitForPendingDiagnostics()` before calling
+`replayPendingReports`:
+
+```swift
+import Foundation
+import LogBrew
+import LogBrewCrash
+
+let applicationSupport = try FileManager.default.url(
+    for: .applicationSupportDirectory,
+    in: .userDomainMask,
+    appropriateFor: nil,
+    create: true
+)
+let identity = try NativeArtifactIdentity(
+    projectId: "550e8400-e29b-41d4-a716-446655440000",
+    release: "com.example.app@1.2.3+45",
+    environment: "production",
+    service: "ios-app"
+)
+let crashCapture = NativeCrashCapture(
+    configuration: try NativeCrashConfiguration(
+        storageDirectory: applicationSupport.appendingPathComponent("LogBrewCrash", isDirectory: true),
+        maxStoredReports: 5,
+        artifactIdentity: identity,
+        hangWatchdog: nil
+    )
+)
+try crashCapture.install()
+
 try await crashCapture.waitForPendingDiagnostics()
 let replay = try crashCapture.replayPendingReports(in: client, transport: transport)
 ```
 
-- `waitForPendingDiagnostics()` ends when a matching MetricKit report arrives
-  or 30 seconds after installation, and returns immediately when no pending
-  inference exists.
-- Reading or replaying reports ends the wait and fixes their contents for
-  retries. A late MetricKit diagnosis for the same run does not create a second
-  crash (one fatal issue per run across KSCrash, foreground markers, and
-  delayed MetricKit reports).
-- Fatal MetricKit issues use `watchdog` and `memory_termination` (apps built
-  with the iOS 27 SDK can also receive dedicated memory exception reports on
-  iOS 27 and later).
-- Nonfatal MetricKit diagnostics: also tell the person that MetricKit reports
-  nonfatal CPU, disk write, and hang diagnostics, which can include durations
-  in milliseconds or bytes written.
-- Storage and privacy: note all of these bounds when documenting setup: the
-  SDK retains up to `maxStoredReports` diagnostics in the owner-only private
-  crash directory, matches reports locally by process ID, and uploads none of
-  the 4 restricted fields (no raw MetricKit payload, no termination text, no
-  binary name, and no process ID).
+State all 4 diagnostic, deduplication, privacy, and symbolication details in
+the setup plan:
+
+- Foreground termination inference: an unfinished foreground run produces a
+  fatal `foreground_termination` issue timestamped at detection on the next
+  launch, skipped after a clean exit, reboot, app or OS update, or a fatal
+  report for the same run; when KSCrash recorded critical memory pressure or a
+  memory limit, the issue reports `"Possible memory termination"` (the marker
+  alone cannot confirm the cause).
+- MetricKit wait, deduplication, and diagnostic types:
+  `waitForPendingDiagnostics()` ends when a matching MetricKit report arrives
+  or 30 seconds after installation (returning immediately when no pending
+  inference exists); reading or replaying reports ends the wait and fixes
+  their contents for retries, keeping 1 fatal issue per run across KSCrash,
+  foreground markers, and late MetricKit reports. Fatal MetricKit kinds are
+  `watchdog` and `memory_termination` (plus dedicated memory exception reports
+  on iOS 27 and later); MetricKit also reports nonfatal CPU, disk write, and
+  hang diagnostics (which can include durations in milliseconds or bytes
+  written).
+- Storage and privacy exclusions: the SDK retains up to `maxStoredReports`
+  diagnostics in the owner-only private crash directory (`0700`), matches
+  reports locally by process ID, and uploads none of these 4 fields: no raw
+  MetricKit payload, no termination text, no binary name, and no process ID.
 - Symbolication and optional integrations: configure `NativeArtifactIdentity`
   with exact project, release, environment, and service values for hosted dSYM
   symbolication. The same Apple diagnostics ship in `@logbrew/react-native`,
   and the optional in-app hang watchdog (`NativeHangWatchdogConfiguration`)
   runs independently of MetricKit on the same `NativeCrashCapture` owner.
-- Verify delivery with `logbrew read issues` before reporting success.
+
+Verify delivery with `logbrew read issues --project "$PROJECT_ID" --since 1h --json`
+before reporting success.
 
 ## Signed-out CLI setup
 
