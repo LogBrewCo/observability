@@ -58,8 +58,8 @@ the key kind that each surface needs.
 
 If the `logbrew` CLI is not installed, ask the person to install it. The
 [CLI guide](https://docs.logbrew.co/guides/cli#install-the-cli) lists the
-install methods. When `install_plan` is `null` or the CLI is not installed,
-select the package from [references/frameworks.md](references/frameworks.md).
+install methods. When `install_plan` is `null` or the CLI is not installed, select the package
+or platform guide from [references/frameworks.md](references/frameworks.md).
 
 If the app already uses OpenTelemetry, or you want Claude Code telemetry, keep
 it instead of adding a LogBrew SDK (OTLP setup is in
@@ -68,8 +68,9 @@ it instead of adding a LogBrew SDK (OTLP setup is in
 ### 3. Get a project and a key
 
 If an ingest key and project ID already exist in the environment or a repo env
-file, skip browser sign-in: **Ask first**, then run `logbrew setup --yes --json`
-(see [references/frameworks.md](references/frameworks.md#signed-out-cli-setup))
+file, skip browser sign-in: **Ask first** for confirmation before running
+`logbrew setup --yes --json` (it installs packages and modifies project files;
+see [references/frameworks.md](references/frameworks.md#signed-out-cli-setup))
 and go to step 6.
 
 Otherwise, check CLI access:
