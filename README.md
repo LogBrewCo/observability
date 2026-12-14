@@ -75,13 +75,20 @@ holds the skills and the LogBrew MCP server.
 Or copy a folder from [`plugins/logbrew/skills/`](plugins/logbrew/skills) into
 the skills folder of your agent. Each folder works alone.
 
+Tessl registry ([`logbrew/logbrew`](https://tessl.io/registry/logbrew/logbrew)):
+
+```bash
+tessl install logbrew/logbrew
+```
+
 ## Connect LogBrew
 
 Use 1 of these:
 
-- **MCP server.** The Claude Code plugin adds it. In other clients, add
-  `https://logbrew.co/mcp` as a remote (HTTP) MCP server and sign in.
-  The connection works only on the projects that you approve. See
+- **MCP server.** The Claude Code, Codex, Gemini CLI, Antigravity, Cursor, and
+  Kiro plugins bundle it. In any other client, add `https://logbrew.co/mcp` as
+  a remote (HTTP) MCP server and sign in. The connection works only on the
+  projects that you approve. See
   [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
 - **CLI.** Install it with `npm install -g logbrew-cli@latest`, or with Homebrew
   run `brew trust --formula LogBrewCo/tap/logbrew` and then
@@ -155,15 +162,23 @@ tessl eval run /tmp/logbrew-tessl
 To publish a new version with its scenarios to the Tessl registry, sign in
 with `tessl login` and run `scripts/publish-tessl.sh`.
 
+## Links
+
+- [LogBrew](https://logbrew.co) and [pricing](https://logbrew.co/en/pricing)
+- [Documentation](https://docs.logbrew.co), [`llms.txt`](https://docs.logbrew.co/llms.txt), and [`skill.md`](https://docs.logbrew.co/skill.md)
+- [Tessl registry (`logbrew/logbrew`)](https://tessl.io/registry/logbrew/logbrew)
+- [`LogBrewCo/sdk`](https://github.com/LogBrewCo/sdk) for language and framework SDKs
+- [`LogBrewCo/cli`](https://github.com/LogBrewCo/cli) for the `logbrew` CLI and local MCP stdio server
+- [`LogBrewCo/mcp`](https://github.com/LogBrewCo/mcp) for the hosted MCP server at `https://logbrew.co/mcp`
+- [`LogBrewCo/docs`](https://github.com/LogBrewCo/docs) for product and integration documentation
+- [`LogBrewCo/homebrew-tap`](https://github.com/LogBrewCo/homebrew-tap) for the Homebrew CLI formula
+
 ## Privacy and support
 
-The skills send nothing on their own. Before a skill creates a project or
-key, installs a package, edits a file, records a deployment, changes an
-issue, or files a bug report, it shows you the exact command or change and
-waits for your yes. The
-MCP server works only on the projects that you approve. It changes data only
+The skills send nothing on their own and confirm before making changes. The
+MCP server works only on the projects that you approve, and changes data only
 with the `write` scope, which you can decline when you sign in. Read the
-[LogBrew privacy policy](https://logbrew.co/privacy).
+[LogBrew privacy policy](https://logbrew.co/en/privacy-policy).
 For help, email [support@logbrew.co](mailto:support@logbrew.co) or
 [open an issue](https://github.com/LogBrewCo/observability/issues).
 
