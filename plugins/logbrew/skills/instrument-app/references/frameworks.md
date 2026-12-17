@@ -584,7 +584,7 @@ disk storage and zero new dependencies), note these 3 operational behaviors:
 - Corruption recovery and background flush: on startup, the SDK skips
   unreadable, truncated, or checksum-invalid records inside its own queue
   directory while replaying every valid event in FIFO order, and counts
-  discarded corrupt entries in `delivery_health().dropped_events` (document
+  skipped corrupt entries in `delivery_health().dropped_events` (document
   this counter so operators can monitor corruption drops). Pair `disk_queue`
   with `build_with_owned_transport` so the background worker flushes recovered
   events on open.
@@ -906,8 +906,8 @@ try await crashCapture.waitForPendingDiagnostics()
 let replay = try crashCapture.replayPendingReports(in: client, transport: transport)
 ```
 
-State all 4 diagnostic, deduplication, privacy, and symbolication details in
-the setup plan:
+State all 5 diagnostic, deduplication, nonfatal, privacy, and symbolication
+details in the setup plan:
 
 - Foreground termination inference: an unfinished foreground run produces a
   fatal `foreground_termination` issue timestamped at detection on the next
@@ -915,16 +915,17 @@ the setup plan:
   report for the same run; when KSCrash recorded critical memory pressure or a
   memory limit, the issue reports `"Possible memory termination"` (the marker
   alone cannot confirm the cause).
-- MetricKit wait, deduplication, and diagnostic types:
+- MetricKit wait, deduplication, and fatal kinds:
   `waitForPendingDiagnostics()` ends when a matching MetricKit report arrives
   or 30 seconds after installation (returning immediately when no pending
   inference exists); reading or replaying reports ends the wait and fixes
   their contents for retries, keeping 1 fatal issue per run across KSCrash,
   foreground markers, and late MetricKit reports. Fatal MetricKit kinds are
   `watchdog` and `memory_termination` (plus dedicated memory exception reports
-  on iOS 27 and later); MetricKit also reports nonfatal CPU, disk write, and
-  hang diagnostics (which can include durations in milliseconds or bytes
-  written).
+  on iOS 27 and later).
+- Nonfatal MetricKit diagnostics: also explain in the setup plan that
+  MetricKit reports nonfatal CPU, disk write, and hang diagnostics (which can
+  include durations in milliseconds or bytes written).
 - Storage and privacy exclusions: the SDK retains up to `maxStoredReports`
   diagnostics in the owner-only private crash directory (`0700`), matches
   reports locally by process ID, and uploads none of these 4 fields: no raw
