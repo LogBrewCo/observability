@@ -6,8 +6,8 @@ The checks are deterministic and make no model calls:
 - Skill frontmatter follows the Agent Skills format.
 - Plugin and marketplace manifests parse and point at existing paths.
 - The Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests match the
-  Claude Code plugin in name, version, and MCP server URL, and all but the
-  Agent Plugins manifest in description.
+  Claude Code plugin in name, version, and MCP server URL; Gemini CLI and
+  Cursor also match its description.
 - The MiniMax manifest matches the Claude Code plugin in name and version and
   lists every skill.
 - The Claude and OpenAI directory fields point at existing files and stay
@@ -224,8 +224,12 @@ def check_other_manifests(plugin: JsonObject) -> None:
         "plugins/logbrew/.antigravity-plugin/plugin.json": antigravity,
     }.items():
         for key in ("name", "version", "description"):
-            # The OpenAI directory reads plugin.json and allows no pricing in its description.
-            if key == "description" and path == "plugins/logbrew/plugin.json":
+            # The OpenAI directory allows no pricing in plugin.json, and the
+            # Antigravity marketplace keeps its card description to 120-160 characters.
+            if key == "description" and path in {
+                "plugins/logbrew/plugin.json",
+                "plugins/logbrew/.antigravity-plugin/plugin.json",
+            }:
                 continue
             if manifest.get(key) != plugin.get(key):
                 fail(f"{path}: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
@@ -330,13 +334,23 @@ ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
 
 
 def check_antigravity(manifest: JsonObject) -> None:
-    """The Antigravity marketplace needs a display name, a logo, and an
-    author, and shows up to 3 suggested prompts."""
+    """The Antigravity marketplace needs a display name, a 120-160 character
+    description, a logo, a README, an author with email, and up to 3 suggested
+    prompts."""
     path = "plugins/logbrew/.antigravity-plugin/plugin.json"
     if manifest.get("$schema") != ANTIGRAVITY_SCHEMA:
         fail(f"{path}: $schema must be {ANTIGRAVITY_SCHEMA}")
-    if not manifest.get("displayName") or not as_dict(manifest.get("author")).get("name"):
+    author = as_dict(manifest.get("author"))
+    if not manifest.get("displayName") or not author.get("name"):
         fail(f"{path}: the Antigravity marketplace needs displayName and an author name")
+    email = as_str(author.get("email"))
+    if not EMAIL_RE.fullmatch(email):
+        fail(f"{path}: author.email must be a valid email address")
+    description = as_str(manifest.get("description")).strip()
+    if not 120 <= len(description) <= 160:
+        fail(f"{path}: description must have 120-160 characters for the Antigravity marketplace, has {len(description)}")
+    if not (PLUGIN / "README.md").is_file():
+        fail("plugins/logbrew/README.md: the Antigravity marketplace needs a plugin README.md")
     logo = as_str(manifest.get("logo"))
     if not logo or ".." in logo or not (PLUGIN / logo).is_file():
         fail(f"{path}: logo must be a file in the plugin")
@@ -884,7 +898,7 @@ def main() -> int:
         descriptions[skill_dir.name] = fields.get("description", "")
     check_manifests()
 
-    markdown = [ROOT / "README.md", *sorted(SKILLS.rglob("*.md"))]
+    markdown = [ROOT / "README.md", PLUGIN / "README.md", *sorted(SKILLS.rglob("*.md"))]
     for path in markdown:
         check_links(path)
 
