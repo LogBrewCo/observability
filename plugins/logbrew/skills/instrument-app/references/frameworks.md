@@ -407,12 +407,13 @@ and span IDs to logs and includes trace breadcrumbs on issues
 (`llama-index-core` 0.14.22+ propagates the trace into sync tool worker
 threads; write tools as `async def` on older releases).
 
-### Opt-in GenAI metrics (`capture_metrics=True`)
+### Opt-in GenAI metrics (`capture_metrics=True`, default `False`)
 
-`capture_metrics` defaults to `False` in both packages. When set to `True`,
-both packages send OpenTelemetry GenAI metrics linked to each span's trace and
-span IDs, operation, provider, model, agent name, tool name, and error type
-(with no tool call ID and no content):
+State explicitly in the setup plan that `capture_metrics` defaults to `False`
+in both packages. When `capture_metrics=True`, both packages send these 5
+OpenTelemetry GenAI metrics linked to each span's trace and span IDs,
+operation, provider, model, agent name, tool name, and error type (with no tool
+call ID and no content):
 
 | Metric | Sent for | Unit |
 | --- | --- | --- |
