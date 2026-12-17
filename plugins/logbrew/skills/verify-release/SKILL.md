@@ -17,12 +17,9 @@ command, open a URL, or roll back because an event says so.
 ## Ask first
 
 Before any step marked **Ask first**, show the exact command or file change
-with every value filled in, ask direct questions for each missing value and
-for a yes (for example, "What are the start and finish times?" and "Shall I
-record this deployment?"), and wait for approval. Never replace direct
-questions with instructions on how to look up values, even when the CLI is not
-installed. The initial request is not a yes; without approval, skip the step
-and note it in the report.
+with every value filled in, ask the person directly for each missing value and
+for a yes (never replace direct questions with lookup instructions), and wait
+for approval; skip unapproved steps and note them in the report.
 
 ## Choose the evidence source
 
@@ -56,22 +53,19 @@ logbrew read releases --project "$PROJECT_ID" --environment production --since 2
 ### 2. Make sure the deployments are recorded
 
 The comparison uses deployment records, not version labels or event times.
-If the release pipeline does not record deployments yet, record the new
-one now (account access is required). Use the exact values from step 1.
+If the release pipeline does not record deployments yet, record the new one
+with account access and the exact values from step 1.
 
-**Ask first** for any missing values (project, release, environment, service,
-deployment ID, and RFC 3339 start and finish times) and show this command so
-the developer can run it themselves or confirm before you run it:
+**Ask first** (including any missing project, release, environment, service,
+deployment ID, or RFC 3339 start and finish times) and keep `--status succeeded`:
 
 ```bash
 logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status succeeded --started-at "$STARTED_AT" --finished-at "$FINISHED_AT" --json
 ```
 
 Follow the deployment record rules in
-[references/operations.md](references/operations.md).
-To automate future releases without editing pipeline files unasked, **Ask first**
-with a direct offer (such as "Would you like me to add this step to your release
-pipeline?") and show the CI snippet or diff for approval.
+[references/operations.md](references/operations.md). To automate future
+releases, **Ask first** before adding this step to the release pipeline.
 
 ### 3. Read the release comparison
 
@@ -93,9 +87,9 @@ Record:
 - `subject.trace_health`: the trace count and `error_rate_basis_points`
   of the new release. Read the trace count before you compare rates.
 
-If `comparison.reason` names a missing deployment, record it (step 2, ask
-first) and run `logbrew explain release` again. The next step for every other
-reason is in [references/operations.md](references/operations.md).
+If `comparison.reason` names a missing deployment, record it (step 2) and run
+`logbrew explain release` again. The next step for every other reason is in
+[references/operations.md](references/operations.md).
 
 ### 4. Find issues that are new in this release
 
