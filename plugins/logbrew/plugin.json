@@ -39,7 +39,7 @@
         ],
         "websiteURL": "https://logbrew.co",
         "supportURL": "https://logbrew.co/en/contact",
-        "privacyPolicyURL": "https://logbrew.co/en/privacy",
+        "privacyPolicyURL": "https://logbrew.co/en/privacy-policy",
         "termsOfServiceURL": "https://logbrew.co/en/terms",
         "defaultPrompt": [
           "Why did checkout break after the last deploy?",
