@@ -165,7 +165,7 @@ with `tessl login` and run `scripts/publish-tessl.sh`.
 ## Links
 
 - [LogBrew](https://logbrew.co) and [pricing](https://logbrew.co/en/pricing)
-- [Documentation](https://docs.logbrew.co), [`llms.txt`](https://docs.logbrew.co/llms.txt), and [`skill.md`](https://docs.logbrew.co/skill.md)
+- [Documentation](https://docs.logbrew.co/introduction), [`llms.txt`](https://docs.logbrew.co/llms.txt), and [`skill.md`](https://docs.logbrew.co/skill.md)
 - [Tessl registry (`logbrew/logbrew`)](https://tessl.io/registry/logbrew/logbrew)
 - [`LogBrewCo/sdk`](https://github.com/LogBrewCo/sdk) for language and framework SDKs
 - [`LogBrewCo/cli`](https://github.com/LogBrewCo/cli) for the `logbrew` CLI and local MCP stdio server
