@@ -9,7 +9,30 @@
     {
       "name": "logbrew",
       "source": "./plugins/logbrew",
-      "description": "Error tracking, logs, APM, OpenTelemetry (OTLP), and product analytics your AI agent can read. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release."
+      "version": "0.3.24",
+      "category": "development",
+      "description": "Error tracking, logs, distributed traces, metrics, OpenTelemetry (OTLP), and product analytics your AI agent can read. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
+      "homepage": "https://logbrew.co",
+      "repository": "https://github.com/LogBrewCo/observability",
+      "license": "MIT",
+      "keywords": [
+        "debugging",
+        "error-tracking",
+        "logging",
+        "tracing",
+        "distributed-tracing",
+        "metrics",
+        "observability",
+        "releases",
+        "mcp",
+        "mcp-server",
+        "ai-agents",
+        "performance-monitoring",
+        "crash-reporting",
+        "product-analytics",
+        "opentelemetry",
+        "otlp"
+      ]
     }
   ]
 }

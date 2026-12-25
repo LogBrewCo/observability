@@ -82,6 +82,8 @@ def main() -> int:
     raw_cases: object = json.loads((ROOT / "tests" / "evals.json").read_text(encoding="utf-8"))
     for case_obj in as_list(raw_cases):
         case = as_dict(case_obj)
+        if case.get("should_trigger") is False:
+            continue
         write_scenario(case, out / "evals" / as_str(case.get("id")))
     return 0
 
