@@ -4,8 +4,8 @@ Agent skills that debug production errors, inspect distributed traces and
 metrics, add error tracking and OpenTelemetry (OTLP) to an app, read product
 analytics, and check a release after a deploy. They use the
 [Agent Skills](https://agentskills.io) format, so they work in Claude Code,
-Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and other agents that
-read skills.
+Codex, Grok Build (formerly Cursor), GitHub Copilot, Gemini CLI, Antigravity,
+and other agents that read skills.
 
 Each skill reads [LogBrew](https://logbrew.co) through the
 [hosted MCP server](https://logbrew.co/en/mcp-server) (`https://logbrew.co/mcp`)
@@ -65,11 +65,14 @@ agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/
 Then enter `/plugin` in Antigravity, expand **logbrew** under Installed, and
 choose **Sign in**.
 
-Cursor and Kiro read the plugin in [`plugins/logbrew/`](plugins/logbrew). It
-holds the skills and the LogBrew MCP server.
+Grok Build (formerly Cursor) and Kiro read the plugin in
+[`plugins/logbrew/`](plugins/logbrew). It holds the skills and the LogBrew MCP
+server.
 
-- **Cursor.** Copy `plugins/logbrew` to `~/.cursor/plugins/local/logbrew`,
-  then run **Developer: Reload Window**.
+- **Grok Build (formerly Cursor).** Run
+  `grok mcp add --transport http logbrew https://logbrew.co/mcp` to add the
+  hosted MCP server in the Grok Build CLI, or copy `plugins/logbrew` to
+  `~/.cursor/plugins/local/logbrew` and run **Developer: Reload Window**.
 - **Kiro.** Clone this repository. In the Powers panel, select
   **Add Custom Power**, then **Import power from a folder**, and choose
   `plugins/logbrew`.
@@ -87,8 +90,10 @@ tessl install logbrew/logbrew
 
 Use 1 of these:
 
-- **MCP server.** The Claude Code, Codex, Gemini CLI, Antigravity, Cursor, and
-  Kiro plugins bundle the [LogBrew MCP server](https://logbrew.co/en/mcp-server).
+- **MCP server.** The Claude Code, Codex, Gemini CLI, Antigravity, Grok Build
+  (formerly Cursor), and Kiro plugins bundle the
+  [LogBrew MCP server](https://logbrew.co/en/mcp-server). In Grok Build, you
+  can also run `grok mcp add --transport http logbrew https://logbrew.co/mcp`.
   In any other client, run `logbrew mcp install` or add `https://logbrew.co/mcp`
   as a remote (HTTP) MCP server and sign in. The connection works only on the
   projects that you approve. See

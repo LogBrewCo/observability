@@ -26,7 +26,7 @@ agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/
 4. Select Sign in.
 5. Approve only the LogBrew projects that your agent needs.
 
-This plugin also works with Claude Code, Codex, Gemini CLI, Cursor, Kiro, Tessl, and any other AI agent that supports MCP (`https://logbrew.co/mcp`) and Agent Skills (indexed on [skills.sh](https://www.skills.sh/logbrewco/observability)).
+This plugin also works with Claude Code, Codex, Gemini CLI, Grok Build (formerly Cursor), Kiro, Tessl, and any other AI agent that supports MCP (`https://logbrew.co/mcp`) and Agent Skills (indexed on [skills.sh](https://www.skills.sh/logbrewco/observability)).
 
 In Claude Code:
 
@@ -46,13 +46,19 @@ In Gemini CLI:
 gemini extensions install https://github.com/LogBrewCo/observability
 ```
 
+In Grok Build (formerly Cursor):
+
+```bash
+grok mcp add --transport http logbrew https://logbrew.co/mcp
+```
+
 In any other agent that reads skills:
 
 ```bash
 npx skills add LogBrewCo/observability
 ```
 
-See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across clients (including Cursor, Kiro, and Tessl), the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion.
+See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across Grok Build (formerly Cursor), Kiro, Tessl, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion.
 
 ## Pricing
 
