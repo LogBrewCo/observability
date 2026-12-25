@@ -4,8 +4,8 @@ Agent skills that debug production errors, inspect distributed traces and
 metrics, add error tracking and OpenTelemetry (OTLP) to an app, read product
 analytics, and check a release after a deploy. They use the
 [Agent Skills](https://agentskills.io) format, so they work in Claude Code,
-Codex, Grok Build (formerly Cursor), GitHub Copilot, Gemini CLI, Antigravity,
-and other agents that read skills.
+Codex, Grok Build (formerly Cursor), GitHub Copilot, Gemini CLI, Google
+Antigravity, OpenCode, and other agents that read skills.
 
 Each skill reads [LogBrew](https://logbrew.co) through the
 [hosted MCP server](https://logbrew.co/en/mcp-server) (`https://logbrew.co/mcp`)
@@ -56,14 +56,14 @@ gemini extensions install https://github.com/LogBrewCo/observability
 
 Then run `/mcp auth logbrew` in Gemini CLI to sign in.
 
-Antigravity, with the skills and the LogBrew MCP server in 1 plugin:
+Google Antigravity, with the skills and the LogBrew MCP server in 1 plugin:
 
 ```bash
 agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/logbrew
 ```
 
-Then enter `/plugin` in Antigravity, expand **logbrew** under Installed, and
-choose **Sign in**.
+Then enter `/plugin` in Google Antigravity, expand **logbrew** under Installed,
+and choose **Sign in**.
 
 Grok Build (formerly Cursor) and Kiro read the plugin in
 [`plugins/logbrew/`](plugins/logbrew). It holds the skills and the LogBrew MCP
@@ -90,14 +90,18 @@ tessl install logbrew/logbrew
 
 Use 1 of these:
 
-- **MCP server.** The Claude Code, Codex, Gemini CLI, Antigravity, Grok Build
-  (formerly Cursor), and Kiro plugins bundle the
+- **MCP server.** The Claude Code, Codex, Gemini CLI, Google Antigravity, Grok
+  Build (formerly Cursor), and Kiro plugins bundle the
   [LogBrew MCP server](https://logbrew.co/en/mcp-server). In Grok Build, you
   can also run `grok mcp add --transport http logbrew https://logbrew.co/mcp`.
-  In any other client, run `logbrew mcp install` or add `https://logbrew.co/mcp`
-  as a remote (HTTP) MCP server and sign in. The connection works only on the
-  projects that you approve. See
-  [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
+  In OpenCode or any other client, run `logbrew mcp install` or add
+  `https://logbrew.co/mcp` as a remote (HTTP) MCP server and sign in. The
+  connection works only on the projects that you approve. See
+  [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp), plus
+  dedicated guides for [Claude Code](https://docs.logbrew.co/guides/claude-code-mcp),
+  [Google Antigravity](https://docs.logbrew.co/guides/antigravity),
+  [OpenCode](https://docs.logbrew.co/guides/opencode), and
+  [LLM observability](https://docs.logbrew.co/guides/llm-observability).
 - **CLI.** Install it with `npm install -g logbrew-cli@latest`, or with Homebrew
   run `brew trust --formula LogBrewCo/tap/logbrew` and then
   `brew install LogBrewCo/tap/logbrew`. Then run `logbrew login`. See
@@ -143,13 +147,15 @@ plugins/logbrew/skills/
 
 `python3 scripts/check.py` checks the skill format, the links, and the eval
 cases in [`tests/evals.json`](tests/evals.json). It checks that the Claude
-Code, Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests agree on
-the name, version, and MCP server, and that the MiniMax manifest has the same
-name and version and lists every skill. It also checks that every `logbrew` command
-matches the help of the installed CLI, and that every MCP operation and input
-field is in the published operation catalog. It makes no model calls. CI runs it
-against the newest CLI release on every pull request, with the plugin
-validators of Claude Code, Cursor, Gemini CLI, and Antigravity.
+Code, Gemini CLI, Grok Build (formerly Cursor; `.cursor-plugin`), Google
+Antigravity, and Agent Plugins manifests agree on the name, version, and MCP
+server, and that the MiniMax manifest has the same name and version and lists
+every skill. It also checks that every `logbrew` command matches the help of
+the installed CLI, and that every MCP operation and input field is in the
+published operation catalog. It makes no model calls. CI runs it against the
+newest CLI release on every pull request, with the plugin validators of Claude
+Code, Grok Build (formerly Cursor; `.cursor-plugin`), Gemini CLI, and Google
+Antigravity.
 
 [`tests/fuzz_check.py`](tests/fuzz_check.py) fuzzes the Markdown, command, and
 CLI help parsers in `check.py` with [Atheris](https://github.com/google/atheris).
@@ -189,6 +195,8 @@ with `tessl login` and run `scripts/publish-tessl.sh`.
 - [`LogBrewCo/mcp`](https://github.com/LogBrewCo/mcp) for the hosted MCP server at `https://logbrew.co/mcp`
 - [`LogBrewCo/docs`](https://github.com/LogBrewCo/docs) for product and integration documentation
 - [`LogBrewCo/homebrew-tap`](https://github.com/LogBrewCo/homebrew-tap) for the Homebrew CLI formula
+- [`LogBrewCo/scoop-bucket`](https://github.com/LogBrewCo/scoop-bucket) for the Windows Scoop CLI bucket
+- [`LogBrewCo/logbrew-buildkite-plugin`](https://github.com/LogBrewCo/logbrew-buildkite-plugin) for streaming Buildkite CI logs and failures to LogBrew
 
 ## Privacy and support
 
