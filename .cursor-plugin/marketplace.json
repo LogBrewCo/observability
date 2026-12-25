@@ -13,7 +13,7 @@
       "source": "plugins/logbrew",
       "version": "0.3.24",
       "category": "developer-tools",
-      "description": "Error tracking, logs, distributed traces, metrics, OpenTelemetry (OTLP), and product analytics your AI agent can read. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
+      "description": "Error tracking, logs, distributed traces, metrics, OpenTelemetry (OTLP), and product analytics for Claude Code, Codex, Grok Build (formerly Cursor), Gemini CLI, and other AI agents. Generous free tier, no card needed. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
       "keywords": [
         "debugging",
         "error-tracking",
@@ -30,7 +30,9 @@
         "crash-reporting",
         "product-analytics",
         "opentelemetry",
-        "otlp"
+        "otlp",
+        "grok-build",
+        "cursor"
       ]
     }
   ]
