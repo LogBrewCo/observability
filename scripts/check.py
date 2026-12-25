@@ -74,6 +74,15 @@ SEEDED_LEAK: JsonObject = {
     "prompt": SEEDED_LEAK_PROMPT,
     "scenario": {"criteria": [{"name": "runs_status", "description": "Runs `logbrew status --json`."}]},
 }
+SEEDED_BAD_NEGATIVE: JsonObject = {
+    "id": "seeded-bad-negative",
+    "skill": "debug-production",
+    "should_trigger": False,
+    "expected_skill": None,
+    "prompt": "Broken negative eval self-test.",
+    "forbidden_description_terms": ["stack trace"],
+    "reason": "Seeded check that a forbidden term in the skill description fails.",
+}
 SEEDED_BAD_OPERATION = "`issues.list.v999`, `issues_not_a_tool`, and `logs.list.v1`: `project_id`, `not_a_field`"
 
 UsagePattern = tuple[str, frozenset[str], bool]
@@ -130,6 +139,9 @@ def check_skill(skill_dir: Path) -> dict[str, str]:
         fail(f"{rel(path)}: description must have 1-1024 characters, has {len(description)}")
     if "<" in description or ">" in description:
         fail(f"{rel(path)}: description must not contain angle brackets")
+    compatibility = fields.get("compatibility", "")
+    if compatibility and len(compatibility) > 500:
+        fail(f"{rel(path)}: compatibility must have 500 characters or fewer, has {len(compatibility)}")
     for key in fields.keys() - ALLOWED_KEYS:
         fail(f"{rel(path)}: unknown frontmatter key {key!r}")
     if len(body.splitlines()) > 500:
@@ -158,6 +170,10 @@ def check_manifests() -> None:
         source = entry.get("source")
         if not isinstance(source, str) or ".." in source or not (ROOT / source).is_dir():
             fail(f"marketplace.json: plugin {entry.get('name')!r} source must be an existing folder")
+        if entry.get("name") == plugin.get("name"):
+            for key in ("version", "description"):
+                if entry.get(key) != plugin.get(key):
+                    fail(f".claude-plugin/marketplace.json: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
     for name, server_obj in as_dict(plugin.get("mcpServers")).items():
         server = as_dict(server_obj)
         if not as_str(server.get("url")).startswith("https://"):
@@ -237,6 +253,11 @@ def check_other_manifests(plugin: JsonObject) -> None:
     if not any(entry.get("name") == plugin.get("name") and entry.get("source") == "plugins/logbrew"
                for entry in cursor_entries):
         fail(".cursor-plugin/marketplace.json must list the plugin with source plugins/logbrew")
+    for entry in cursor_entries:
+        if entry.get("name") == plugin.get("name"):
+            for key in ("version", "description"):
+                if entry.get(key) != plugin.get(key):
+                    fail(f".cursor-plugin/marketplace.json: {key} must match plugins/logbrew/.claude-plugin/plugin.json")
     logo = as_str(cursor.get("logo"))
     if ".." in logo or not (PLUGIN / logo).is_file():
         fail("plugins/logbrew/.cursor-plugin/plugin.json: logo must be a file in the plugin")
@@ -826,6 +847,46 @@ def check_scenario(label: str, case: JsonObject, skill_text: str) -> str | None:
     return fixture
 
 
+def check_negative_eval(label: str, case: JsonObject, descriptions: dict[str, str]) -> None:
+    """Check a should_trigger: false negative or cross-skill boundary eval case."""
+    skill = as_str(case.get("skill"))
+    if not as_str(case.get("reason")).strip():
+        fail(f"{label}: negative eval needs a non-empty reason")
+    if case.get("commands") or case.get("operations") or case.get("scenario"):
+        fail(f"{label}: negative eval must not declare commands, operations, or scenario")
+    description = normalize(descriptions[skill])
+    for term_obj in as_list(case.get("exclusion_terms")):
+        term = as_str(term_obj)
+        if not term or normalize(term) not in description:
+            fail(f"{label}: description of {skill} does not mention exclusion term {term!r}")
+    for term_obj in as_list(case.get("forbidden_description_terms")):
+        term = as_str(term_obj)
+        if not term or normalize(term) in description:
+            fail(f"{label}: description of {skill} must not mention {term!r}")
+    routing_terms = as_list(case.get("routing_terms"))
+    for term_obj in routing_terms:
+        term = as_str(term_obj)
+        if not term or normalize(term) not in description:
+            fail(f"{label}: description of {skill} does not mention routing term {term!r}")
+    expected_skill = case.get("expected_skill")
+    if expected_skill is not None:
+        if not isinstance(expected_skill, str) or expected_skill not in descriptions or expected_skill == skill:
+            fail(f"{label}: expected_skill {expected_skill!r} must name a different known skill")
+            return
+        if not routing_terms:
+            fail(f"{label}: cross-skill boundary eval needs routing_terms")
+        expected_description = normalize(descriptions[expected_skill])
+        expected_terms = as_list(case.get("expected_description_terms"))
+        if not expected_terms:
+            fail(f"{label}: cross-skill boundary eval needs expected_description_terms")
+        for term_obj in expected_terms:
+            term = as_str(term_obj)
+            if not term or normalize(term) not in expected_description:
+                fail(f"{label}: description of {expected_skill} does not mention {term!r}")
+    elif not as_list(case.get("exclusion_terms")) and not as_list(case.get("forbidden_description_terms")):
+        fail(f"{label}: negative eval needs exclusion_terms or forbidden_description_terms")
+
+
 def check_evals(descriptions: dict[str, str]) -> list[str]:
     path = ROOT / "tests" / "evals.json"
     try:
@@ -835,18 +896,32 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         return []
     commands: list[str] = []
     covered: set[str] = set()
+    negative_covered: set[str] = set()
+    seen_ids: set[str] = set()
     fixtures: set[str | None] = set()
     for case_obj in as_list(raw_cases):
         case = as_dict(case_obj)
-        label = f"eval {case.get('id')}"
+        case_id = as_str(case.get("id"))
+        label = f"eval {case_id or case.get('id')}"
+        if not case_id or case_id in seen_ids:
+            fail(f"{label}: eval id must be unique and non-empty")
+        seen_ids.add(case_id)
         skill = as_str(case.get("skill"))
         skill_dir = SKILLS / skill
         if skill not in descriptions:
             fail(f"{label}: unknown skill {skill!r}")
             continue
-        covered.add(skill)
         if not case.get("prompt"):
             fail(f"{label}: missing prompt")
+        should_trigger = case.get("should_trigger", True)
+        if not isinstance(should_trigger, bool):
+            fail(f"{label}: should_trigger must be a boolean")
+            continue
+        if not should_trigger:
+            negative_covered.add(skill)
+            check_negative_eval(label, case, descriptions)
+            continue
+        covered.add(skill)
         description = normalize(descriptions[skill])
         for term_obj in as_list(case.get("description_terms")):
             term = as_str(term_obj)
@@ -876,6 +951,8 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         fixtures.add(check_scenario(label, case, everything))
     for skill in descriptions.keys() - covered:
         fail(f"tests/evals.json: no eval case for {skill}")
+    for skill in descriptions.keys() - negative_covered:
+        fail(f"tests/evals.json: no negative (should_trigger: false) eval case for {skill}")
     for path in sorted(FIXTURES.iterdir()):
         if path.name not in fixtures:
             fail(f"{rel(path)}: no eval case uses this fixture")
@@ -885,6 +962,13 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         fail("self-test: a criterion that the task gives away was not reported")
     else:
         del failures[before:]
+    if "debug-production" in descriptions:
+        before = len(failures)
+        check_negative_eval("self-test", SEEDED_BAD_NEGATIVE, descriptions)
+        if len(failures) != before + 1:
+            fail("self-test: a broken negative eval was not reported")
+        else:
+            del failures[before:]
     return commands
 
 
