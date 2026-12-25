@@ -1,19 +1,21 @@
 # LogBrew Skills
 
-Agent skills that debug production errors, add error tracking to an app, read
-product analytics, and check a release after a deploy. They use the
+Agent skills that debug production errors, inspect distributed traces and
+metrics, add error tracking and OpenTelemetry (OTLP) to an app, read product
+analytics, and check a release after a deploy. They use the
 [Agent Skills](https://agentskills.io) format, so they work in Claude Code,
 Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and other agents that
 read skills.
 
-Each skill reads [LogBrew](https://logbrew.co) through the hosted MCP server
+Each skill reads [LogBrew](https://logbrew.co) through the
+[hosted MCP server](https://logbrew.co/en/mcp-server) (`https://logbrew.co/mcp`)
 or the `logbrew` CLI. With no tool connected, each skill follows the same
 steps with the stack traces, logs, and counts that you give it.
 
 | Skill | What it does | Ask your agent |
 | --- | --- | --- |
-| [`debug-production`](plugins/logbrew/skills/debug-production/SKILL.md) | Finds the failing issue, reads its stack and first-seen release, pulls the logs and trace around the first event, checks who is affected, proposes a fix, and checks that new events stop. | "Why did checkout break?" |
-| [`instrument-app`](plugins/logbrew/skills/instrument-app/SKILL.md) | Detects the framework, installs the matching LogBrew SDK or configures OpenTelemetry OTLP/HTTP export, sets service, environment, and release, sends a test event, and reads it back. Includes logging rules that help with any tool. | "Add error tracking to this app." |
+| [`debug-production`](plugins/logbrew/skills/debug-production/SKILL.md) | Finds the failing issue, reads its stack and first-seen release, pulls the logs, distributed traces, and metrics around the failure, checks who is affected, proposes a fix, and checks that new events stop. | "Why did checkout break?" |
+| [`instrument-app`](plugins/logbrew/skills/instrument-app/SKILL.md) | Detects the framework, installs the matching LogBrew SDK or configures OpenTelemetry OTLP/HTTP export for errors, logs, traces, and metrics, sets service, environment, and release, sends a test event, and reads it back. Includes logging rules that help with any tool. | "Add error tracking to this app." |
 | [`product-analytics`](plugins/logbrew/skills/product-analytics/SKILL.md) | Finds where users come from, measures conversion and drop-off by traffic source, checks who comes back, and backs each number with example sessions, the change from the previous period, and the sample size. | "Which campaign brought the most signups?" |
 | [`verify-release`](plugins/logbrew/skills/verify-release/SKILL.md) | Compares the issues, error logs, and trace error rate of a new release with the previous release, and decides go, rollback, or wait. | "Is the deploy safe?" |
 
@@ -86,8 +88,9 @@ tessl install logbrew/logbrew
 Use 1 of these:
 
 - **MCP server.** The Claude Code, Codex, Gemini CLI, Antigravity, Cursor, and
-  Kiro plugins bundle it. In any other client, add `https://logbrew.co/mcp` as
-  a remote (HTTP) MCP server and sign in. The connection works only on the
+  Kiro plugins bundle the [LogBrew MCP server](https://logbrew.co/en/mcp-server).
+  In any other client, run `logbrew mcp install` or add `https://logbrew.co/mcp`
+  as a remote (HTTP) MCP server and sign in. The connection works only on the
   projects that you approve. See
   [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
 - **CLI.** Install it with `npm install -g logbrew-cli@latest`, or with Homebrew
@@ -102,7 +105,8 @@ Use 1 of these:
   See [Send OpenTelemetry data to LogBrew with OTLP](https://docs.logbrew.co/guides/opentelemetry).
 
 Generous free tier, no card needed: 100,000 errors, 50 GB of logs and actions,
-50 GB of metrics, and 50 million trace spans a month, with 30-day retention.
+50 GB of app metrics, and 50 million trace spans a month, with 30-day retention
+and unlimited team members and projects.
 [Create an account](https://logbrew.co).
 
 ## What is in each skill
@@ -114,16 +118,20 @@ plugins/logbrew/skills/
     references/cli.md              CLI commands for each step
     references/mcp.md              MCP operations for each step
     references/worked-example.md   A full investigation
+    references/report-bug.md       Privacy-safe LogBrew bug report flow
   instrument-app/
     SKILL.md
     references/frameworks.md       Install commands and setup code per framework
     references/logging-rules.md    Logging rules for any tool
+    references/report-bug.md       Privacy-safe LogBrew bug report flow
   product-analytics/
     SKILL.md
     references/operations.md       CLI commands, MCP operations, and the detail fields
+    references/report-bug.md       Privacy-safe LogBrew bug report flow
   verify-release/
     SKILL.md
     references/operations.md       CLI commands and MCP operations
+    references/report-bug.md       Privacy-safe LogBrew bug report flow
 ```
 
 ## Checks
@@ -148,11 +156,13 @@ python3 -m pip install --require-hashes --no-deps -r tests/fuzz-requirements.txt
 python3 tests/fuzz_check.py CORPUS_DIR -max_total_time=60
 ```
 
-Each eval case is a prompt with the steps, commands, and operations that the
-skill must give for it. Each case also holds a scenario that a model runs: the
-setup, an optional app from [`tests/fixtures`](tests/fixtures), and the
-criteria that a grader scores the reply on. To run the scenarios with and
-without the skills, build the Tessl plugin and run its evals:
+Each positive eval case is a prompt with the steps, commands, and operations
+that the skill must give for it, plus a scenario that a model runs: the setup,
+an optional app from [`tests/fixtures`](tests/fixtures), and the criteria that
+a grader scores the reply on. Negative trigger and cross-skill boundary cases
+(`should_trigger: false`) verify that unrelated tasks and neighboring skill
+prompts stay routed cleanly. To run the scenarios with and without the skills,
+build the Tessl plugin and run its evals:
 
 ```bash
 python3 scripts/tessl_plugin.py /tmp/logbrew-tessl
@@ -165,7 +175,9 @@ with `tessl login` and run `scripts/publish-tessl.sh`.
 ## Links
 
 - [LogBrew](https://logbrew.co) and [pricing](https://logbrew.co/en/pricing)
-- [Documentation](https://docs.logbrew.co), [`llms.txt`](https://docs.logbrew.co/llms.txt), and [`skill.md`](https://docs.logbrew.co/skill.md)
+- [Hosted MCP server](https://logbrew.co/en/mcp-server) (`https://logbrew.co/mcp`)
+- [Documentation](https://docs.logbrew.co/introduction), [`llms.txt`](https://docs.logbrew.co/llms.txt), and [`skill.md`](https://docs.logbrew.co/skill.md)
+- [skills.sh listing (`logbrewco/observability`)](https://www.skills.sh/logbrewco/observability)
 - [Tessl registry (`logbrew/logbrew`)](https://tessl.io/registry/logbrew/logbrew)
 - [`LogBrewCo/sdk`](https://github.com/LogBrewCo/sdk) for language and framework SDKs
 - [`LogBrewCo/cli`](https://github.com/LogBrewCo/cli) for the `logbrew` CLI and local MCP stdio server

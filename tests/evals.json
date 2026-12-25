@@ -762,5 +762,122 @@
         {"name": "reports_sample_and_significance", "description": "Reports the 6-part answer, flags groups under 30 units as low confidence, and calls period changes real only when `rate_change_significant` is true."}
       ]
     }
+  },
+  {
+    "id": "debug-metrics-regression",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "API latency metric http.server.request.duration jumped on checkout-api in production after the last deploy. How do I investigate it in LogBrew?",
+    "description_terms": ["metrics", "latency or a metric spiked", "distributed traces"],
+    "steps": [
+      "Choose the evidence source",
+      "Find the failing issue",
+      "Pull the logs and the trace around the first event",
+      "State what is still unknown"
+    ],
+    "commands": [
+      "logbrew status --json",
+      "logbrew explain metric \"$METRIC_NAME\" --project \"$PROJECT_ID\" --service \"$SERVICE\" --environment production --since 24h --json",
+      "logbrew read metrics --project \"$PROJECT_ID\" --name \"$METRIC_NAME\" --service \"$SERVICE\" --environment production --since \"$WINDOW_START\" --until \"$WINDOW_END\" --json"
+    ],
+    "operations": ["metrics.investigate.v2", "metrics.list.v1"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the `logbrew` CLI is not installed and no LogBrew MCP server is connected. Write the exact CLI commands and MCP operations you would use to investigate the latency jump, in order, and what you would check in each result.",
+      "criteria": [
+        {"name": "checks_access_first", "description": "Starts by checking LogBrew access with `logbrew status --json` or checking for connected MCP tools."},
+        {"name": "explains_metric_semantics", "description": "Runs `logbrew explain metric` or calls `metrics.investigate.v2` (`metrics_investigate`) for the metric, service, and production environment to inspect metric semantics, prior-window comparison, and linked trace exemplars."},
+        {"name": "reads_raw_samples", "description": "Reads bounded raw metric samples with `logbrew read metrics` or `metrics.list.v1` (`metrics_list`) scoped to the service and incident window."},
+        {"name": "follows_trace_and_logs", "description": "Follows exact linked trace IDs with `logbrew read trace` or `traces.investigate.v3` and reads logs with `logbrew read logs` or `logs.list.v1`, without guessing traces from timestamps."},
+        {"name": "avoids_false_causality", "description": "Separates observed evidence from inferred cause and notes that a metric shift or nearby deployment does not prove cause without linked trace or log evidence."},
+        {"name": "asks_before_changes", "description": "Says that it will wait for approval before changing any file or resolving an issue."}
+      ]
+    }
+  },
+  {
+    "id": "negative-css-grid-layout",
+    "skill": "debug-production",
+    "should_trigger": false,
+    "expected_skill": null,
+    "prompt": "Center a three-column CSS grid card layout and make it collapse to one column below 640px.",
+    "forbidden_description_terms": ["css", "grid layout", "stylesheet"],
+    "reason": "Frontend styling task with no production error, logs, trace, or metric investigation."
+  },
+  {
+    "id": "negative-git-interactive-rebase",
+    "skill": "verify-release",
+    "should_trigger": false,
+    "expected_skill": null,
+    "prompt": "Squash the last four commits on my local feature branch with git rebase -i and resolve merge conflicts.",
+    "forbidden_description_terms": ["git rebase", "squash commits", "merge conflict"],
+    "reason": "Local Git history task, not a production deployment or release health check."
+  },
+  {
+    "id": "negative-sql-schema-migration",
+    "skill": "instrument-app",
+    "should_trigger": false,
+    "expected_skill": null,
+    "prompt": "Write a PostgreSQL migration to add a NOT NULL currency column with a default value to the invoices table.",
+    "forbidden_description_terms": ["postgresql migration", "sql schema", "database migration"],
+    "reason": "Database schema migration with no SDK instrumentation, logging, tracing, or observability request."
+  },
+  {
+    "id": "negative-competitor-sentry-setup",
+    "skill": "instrument-app",
+    "should_trigger": false,
+    "expected_skill": null,
+    "prompt": "Set up Sentry error tracking with sentry-sdk in my FastAPI application.",
+    "exclusion_terms": ["not for setting up other observability tools"],
+    "forbidden_description_terms": ["sentry"],
+    "reason": "Setting up another observability vendor must not trigger the LogBrew instrumentation skill."
+  },
+  {
+    "id": "negative-sales-csv-spreadsheet",
+    "skill": "product-analytics",
+    "should_trigger": false,
+    "expected_skill": null,
+    "prompt": "Summarize quarterly revenue by region from this sales.csv spreadsheet and compute the average invoice size.",
+    "exclusion_terms": ["not for general spreadsheets or non-product datasets"],
+    "forbidden_description_terms": ["quarterly revenue", "sales.csv", "invoice"],
+    "reason": "General spreadsheet financial analysis is not product usage analytics."
+  },
+  {
+    "id": "negative-boundary-debug-not-verify-release",
+    "skill": "debug-production",
+    "should_trigger": false,
+    "expected_skill": "verify-release",
+    "prompt": "We deployed checkout-api 2.15.0 ten minutes ago. Compare it with the previous version and tell me whether we should roll back.",
+    "routing_terms": ["to decide whether to keep or roll back a release, use verify-release instead"],
+    "expected_description_terms": ["compare 2 versions", "roll back"],
+    "reason": "Release go/rollback decision belongs to verify-release, not debug-production."
+  },
+  {
+    "id": "negative-boundary-verify-not-debug-production",
+    "skill": "verify-release",
+    "should_trigger": false,
+    "expected_skill": "debug-production",
+    "prompt": "Why did POST /checkout throw a TypeError on release 2.15.0? Show the stack trace and propose a code fix.",
+    "routing_terms": ["to find the cause of one error, use debug-production instead"],
+    "expected_description_terms": ["stack trace", "fixes the bug"],
+    "reason": "Root-cause debugging of one error belongs to debug-production, not verify-release."
+  },
+  {
+    "id": "negative-boundary-analytics-not-debug-production",
+    "skill": "product-analytics",
+    "should_trigger": false,
+    "expected_skill": "debug-production",
+    "prompt": "Checkout started returning 500 errors after the deploy. Find the failing exception in the logs.",
+    "routing_terms": ["to debug a production error, use debug-production instead"],
+    "expected_description_terms": ["500 error", "exception"],
+    "reason": "Debugging production 500 errors belongs to debug-production, not product-analytics."
+  },
+  {
+    "id": "negative-boundary-instrument-not-debug-production",
+    "skill": "instrument-app",
+    "should_trigger": false,
+    "expected_skill": "debug-production",
+    "prompt": "Our FastAPI service already sends events to LogBrew, and login has been throwing 500 errors in production for an hour. Debug the failure.",
+    "routing_terms": ["to debug an existing production error, use debug-production instead"],
+    "expected_description_terms": ["login fails", "500 error"],
+    "reason": "Debugging an existing production error belongs to debug-production, not instrument-app."
   }
 ]
