@@ -15,18 +15,18 @@ This plugin connects the [hosted LogBrew MCP server](https://logbrew.co/en/mcp-s
 
 ## Install and sign in
 
-1. Install the plugin in Antigravity:
+1. Install the plugin in Google Antigravity:
 
 ```bash
 agy plugin install https://github.com/LogBrewCo/observability/tree/main/plugins/logbrew
 ```
 
-2. Enter `/plugin` in Antigravity.
+2. Enter `/plugin` in Google Antigravity.
 3. Open `logbrew` under Installed.
 4. Select Sign in.
 5. Approve only the LogBrew projects that your agent needs.
 
-This plugin also works with Claude Code, Codex, Gemini CLI, Grok Build (formerly Cursor), Kiro, Tessl, and any other AI agent that supports MCP (`https://logbrew.co/mcp`) and Agent Skills (indexed on [skills.sh](https://www.skills.sh/logbrewco/observability)).
+This plugin also works with Claude Code, Codex, Gemini CLI, Grok Build (formerly Cursor), OpenCode, Kiro, Tessl, and any other AI agent that supports MCP (`https://logbrew.co/mcp`) and Agent Skills (indexed on [skills.sh](https://www.skills.sh/logbrewco/observability)).
 
 In Claude Code:
 
@@ -58,7 +58,7 @@ In any other agent that reads skills:
 npx skills add LogBrewCo/observability
 ```
 
-See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across Grok Build (formerly Cursor), Kiro, Tessl, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion.
+See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across Grok Build (formerly Cursor), OpenCode, Kiro, Tessl, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion, or go directly to the guides for [Claude Code](https://docs.logbrew.co/guides/claude-code-mcp), [Google Antigravity](https://docs.logbrew.co/guides/antigravity), [OpenCode](https://docs.logbrew.co/guides/opencode), and [LLM observability](https://docs.logbrew.co/guides/llm-observability).
 
 ## Pricing
 
