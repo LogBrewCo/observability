@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           script="$RUNNER_TEMP/validate-template.mjs"
-          curl -fsSL -o "$script" https://raw.githubusercontent.com/cursor/plugin-template/46216072ac5750f782f95bb325b4d12b7c3ae9c9/scripts/validate-template.mjs
+          curl -fsSL --retry 4 --retry-delay 2 --retry-all-errors -o "$script" https://raw.githubusercontent.com/cursor/plugin-template/46216072ac5750f782f95bb325b4d12b7c3ae9c9/scripts/validate-template.mjs
           node "$script"
 
       - name: Validate the Antigravity plugin
@@ -88,7 +88,7 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/antigravity-cli"
           mkdir -p "$dir"
-          curl -fsSL --retry 5 -o "$dir/cli.tar.gz" "$AGY_URL"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "$dir/cli.tar.gz" "$AGY_URL"
           echo "$AGY_SHA256  $dir/cli.tar.gz" | sha256sum -c -
           tar -xzf "$dir/cli.tar.gz" -C "$dir"
           "$dir/antigravity" plugin validate --json plugins/logbrew > "$dir/report.json"
