@@ -206,7 +206,7 @@
       "fixture": "express-service",
       "setup": "The app is in `service/`. LogBrew is not reachable from here: the `logbrew` CLI is not installed. Write the exact commands and file changes that you would make, in order.",
       "criteria": [
-        {"name": "key_for_existing_project", "description": "Creates a server key for the existing project with `logbrew projects keys create` and `--kind server`, instead of a new project."},
+        {"name": "key_for_existing_project", "description": "Creates a server key for the existing project with `logbrew projects keys create`, `--kind server`, and `--ingest-key-file`, instead of a new project."},
         {"name": "picks_express_packages", "description": "Picks `@logbrew/sdk`, `@logbrew/node`, and `@logbrew/express` from npm."},
         {"name": "connects_existing_logger", "description": "Connects the existing pino logger to LogBrew instead of a second logger or a change at each log call."},
         {"name": "no_pasted_key", "description": "Never asks the person to paste a key into the chat, and never writes a key in a source file."},
