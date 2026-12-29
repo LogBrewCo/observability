@@ -971,6 +971,31 @@
     }
   },
   {
+    "id": "debug-issue-severity-and-subjects",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "We have a production incident and I want to narrow unresolved issues to critical failures only and see how many subjects of each kind were affected. How do I filter issues to critical failures and check subject impact with the LogBrew CLI and MCP server?",
+    "description_terms": ["production incident", "logbrew CLI", "LogBrew MCP server"],
+    "steps": [
+      "Find the failing issue",
+      "Read the stack and the first-seen release",
+      "Check who is affected"
+    ],
+    "commands": [
+      "logbrew read issues --project \"$PROJECT_ID\" --environment production --status unresolved --since \"$SYMPTOM_START\" --json",
+      "logbrew investigate issue \"$ISSUE_ID\" --occurrence recommended --json"
+    ],
+    "operations": ["issues.list.v8", "issues.investigate.v18"],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed and no MCP server is connected. Explain the exact CLI and MCP issue level filter options and the affected-subject fields to inspect.",
+      "criteria": [
+        {"name": "filters_issues_by_severity_cli", "description": "Explains that CLI `v0.1.104` and newer accept `--severity <info|warning|error|critical>` on `read issues` with 1 case-insensitive value and `--level` as an alias."},
+        {"name": "filters_issues_by_severity_mcp", "description": "Uses `issues.list.v8` with `severity` alongside `project_id`, `environment`, `status`, and `since`."},
+        {"name": "inspects_affected_subjects", "description": "Inspects `impact.affected_subjects` alongside `impact.user_impact.status` from `issues.investigate.v18` or `logbrew investigate issue` (`response_version=18` in CLI `v0.1.104` and newer) without copying user IDs or emails."}
+      ]
+    }
+  },
+  {
     "id": "negative-css-grid-layout",
     "skill": "debug-production",
     "should_trigger": false,
