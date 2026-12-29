@@ -69,15 +69,33 @@ logs, traces, and metrics in the same way as SDK data
 
 ## Local MCP server and connected clients
 
-Use the MCP subcommands below to run a local stdio MCP server or manage
-connected hosted MCP clients:
+Use the MCP subcommands below to configure supported AI clients, run a local
+stdio MCP server, or manage connected hosted MCP clients:
 
 | Action | Command | Notes |
 | --- | --- | --- |
-| Run local stdio MCP server | `logbrew mcp serve` | Reuses stored `logbrew login` credentials or `LOGBREW_TOKEN` with no second browser sign-in. Starts read-only by default; repeat `--project "$PROJECT_ID"` to limit projects and pass `--url "$API_URL"` to override `LOGBREW_API_URL`. Diagnostics stay off stdout to keep JSON-RPC framing clean. |
+| Preview hosted MCP client config changes | `logbrew mcp install --dry-run --json` | Previews diffs for detected clients without writing files. Repeat `--client "$CLIENT"` to target specific clients. Ask first before writing config files. |
+| Configure hosted MCP client | `logbrew mcp install --client "$CLIENT" --yes --json` | Ask first: preview the diff with `--dry-run` and wait for a yes before writing files. Without `--client`, auto-detects clients in the current or home directory. Pass `--yes` when stdout is redirected. Preserves existing servers and settings. Symlinks, malformed files, and a missing `HOME` for user configs fail closed. |
+| Run local stdio MCP server | `logbrew mcp serve` | Reuses stored `logbrew login` credentials or `LOGBREW_TOKEN` with no second browser sign-in. Starts read-only by default; repeat `--project "$PROJECT_ID"` to limit projects and pass `--url "$API_URL"` to override `LOGBREW_API_URL`. Advertises static read-only prompts via `prompts/list` and `prompts/get`, exposes a compact Draft 2020-12 `outputSchema` that wraps `{data, error}` on `tools/list`, and supports `output_schema: true` in `search`. Diagnostics stay off stdout to keep JSON-RPC framing clean. |
 | Enable write tools on local stdio MCP | `logbrew mcp serve --project "$PROJECT_ID" --allow-write` | Ask first before enabling `--allow-write` for issue triage and project writes. |
 | List connected hosted MCP clients | `logbrew mcp grants --json` | Lists active OAuth grants and their grant IDs for the hosted server. Requires account sign-in; project ingest keys are refused. |
 | Revoke a connected hosted MCP client | `logbrew mcp revoke "$GRANT_ID" --yes --json` | Ask first: show the grant ID and wait for a yes. Requires `--yes` and account sign-in; project ingest keys are refused. |
+
+Supported `logbrew mcp install` targets and config files:
+
+| Client | `--client` ID | Aliases | Scope | Config file |
+| --- | --- | --- | --- | --- |
+| Claude Code | `claude` | `claude-code` | Project | `.mcp.json` |
+| Cursor and Grok Build | `cursor` | `grok`, `grok-build` | Project | `.cursor/mcp.json` |
+| VS Code and GitHub Copilot | `vscode` | `vs-code`, `github-copilot` | Project | `.vscode/mcp.json` |
+| Codex | `codex` | none | Project | `.codex/config.toml` |
+| OpenCode | `opencode` | none | Project | `opencode.json` |
+| Gemini CLI | `gemini-cli` | `gemini` | Project | `.gemini/settings.json` |
+| Google Antigravity | `antigravity` | none | User | `~/.gemini/config/mcp_config.json` |
+| Windsurf | `windsurf` | none | User | `~/.codeium/windsurf/mcp_config.json` |
+| Cline | `cline` | none | User | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Kiro | `kiro` | none | User | `~/.kiro/settings/mcp.json` |
+| Zed | `zed` | none | User | `~/.config/zed/settings.json` |
 
 ## Read every page
 

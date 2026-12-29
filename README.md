@@ -94,9 +94,11 @@ Use 1 of these:
   Build (formerly Cursor), and Kiro plugins bundle the
   [LogBrew MCP server](https://logbrew.co/en/mcp-server). In Grok Build, you
   can also run `grok mcp add --transport http logbrew https://logbrew.co/mcp`.
-  In OpenCode or any other client, run `logbrew mcp install` or add
-  `https://logbrew.co/mcp` as a remote (HTTP) MCP server and sign in. The
-  connection works only on the projects that you approve. See
+  Run `logbrew mcp install` to configure `https://logbrew.co/mcp` for Claude
+  Code, Cursor and Grok Build, VS Code and GitHub Copilot, Codex, OpenCode,
+  Gemini CLI, Google Antigravity, Windsurf, Cline, Kiro, and Zed, or add
+  `https://logbrew.co/mcp` as a remote HTTP MCP server in any other client and
+  sign in. The connection works only on the projects that you approve. See
   [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp), plus
   dedicated guides for [Claude Code](https://docs.logbrew.co/guides/claude-code-mcp),
   [Google Antigravity](https://docs.logbrew.co/guides/antigravity),
