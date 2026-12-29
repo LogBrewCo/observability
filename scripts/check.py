@@ -710,6 +710,9 @@ def check_review_operations(catalog: dict[str, set[str]]) -> None:
 COMMAND_KINDS = (
     (("projects", "keys", "create"), "write"),
     (("projects", "create"), "write"),
+    (("mcp", "revoke"), "write"),
+    (("mcp", "grants"), "read"),
+    (("mcp", "serve"), "person"),
     (("deploy",), "write"),
     (("resolve",), "write"),
     (("login",), "person"),

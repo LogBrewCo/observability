@@ -40,6 +40,28 @@ A tool runs the newest version of its operation. If the version in this table
 is older, use the input fields from the tool's input schema. Omit an optional
 field; do not send `null`.
 
+Operation tools omit the repeated result envelope `outputSchema` in
+`tools/list` to keep tool schemas compact, while still returning the same
+structured result envelope (`data`, `error`, and `provenance`). When using the
+`search` and `execute` tools, both declare the shared result envelope
+`outputSchema`; pass `output_schema: true` alongside `operation` in `search` to
+inspect an operation's exact `output_schema` JSON Schema before parsing its
+`data` payload.
+
+## Prompts
+
+The server exposes 4 static MCP prompts via `prompts/list` and `prompts/get`.
+Every prompt uses read-only catalog operations, so all 4 work on both read-only
+and read-write connections. Each argument must be a non-empty string up to 256
+bytes without control characters.
+
+| Prompt | Required arguments | Optional arguments | Purpose |
+| --- | --- | --- | --- |
+| `debug_production_issue` | `issue_id` | `project_id` | Investigate a production error or regression across issues, traces, logs, and releases. |
+| `investigate_slow_trace` | `trace_id` | `project_id` | Break down latency bottlenecks across the trace waterfall, spans, and service metrics. |
+| `verify_release_health` | `project_id` | `release`, `environment` | Check post-deploy health across new or regressed issues and signal volume. |
+| `analyze_product_funnel` | `project_id` | `since` | Analyze user conversion, navigation paths, and segment differences. |
+
 ## Operations by step
 
 | Operation | Input fields | Step |
