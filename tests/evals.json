@@ -936,10 +936,37 @@
       "setup": "LogBrew is not reachable from here: the CLI is not installed and no MCP server is connected. List the exact authentication and local MCP commands, explain how static MCP prompts and result schemas work, and explain how to inspect and revoke connected hosted clients.",
       "criteria": [
         {"name": "uses_device_login", "description": "Uses `logbrew login --device --json` for headless sign-in (noting `--no-open` as an alias)."},
-        {"name": "names_static_mcp_prompts", "description": "Names all 4 static prompts: `debug_production_issue`, `investigate_slow_trace`, `verify_release_health`, and `analyze_product_funnel`, with their required arguments and read-only scope."},
-        {"name": "explains_output_schema", "description": "Explains that operation tools omit repeated `outputSchema` in `tools/list` while returning the `data`, `error`, and `provenance` envelope, and that `search` with `output_schema: true` returns an operation's exact `output_schema`."},
-        {"name": "uses_local_mcp_serve", "description": "Uses `logbrew mcp serve` for a read-only local stdio MCP server reusing stored login or `LOGBREW_TOKEN`, and requires approval before enabling `--allow-write`."},
+        {"name": "names_static_mcp_prompts", "description": "Names all 4 static prompts: `debug_production_issue`, `investigate_slow_trace`, `verify_release_health`, and `analyze_product_funnel`, with their required arguments, read-only scope, and availability on both the hosted server and `logbrew mcp serve`."},
+        {"name": "explains_output_schema", "description": "Explains that all 40 listed tools on the hosted server include a compact Draft 2020-12 `outputSchema` in `tools/list` wrapping the `{data, error, provenance}` envelope under 9,500 estimated tokens, that `logbrew mcp serve` exposes a compact Draft 2020-12 `outputSchema` wrapping `{data, error}`, and that `search` with `output_schema: true` returns the operation's `output_schema`."},
+        {"name": "uses_local_mcp_serve", "description": "Uses `logbrew mcp serve` for a read-only local stdio MCP server reusing stored login or `LOGBREW_TOKEN`, notes `prompts/list` and `prompts/get` support, and requires approval before enabling `--allow-write`."},
         {"name": "manages_hosted_grants_safely", "description": "Lists connected clients with `logbrew mcp grants --json` and asks first before running `logbrew mcp revoke \"$GRANT_ID\" --yes --json`."}
+      ]
+    }
+  },
+  {
+    "id": "debug-mcp-install-clients",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "Before debugging a production incident, I want to configure the hosted LogBrew MCP server across our team's coding agents including Gemini CLI, Google Antigravity, Windsurf, Cline, Kiro, Zed, Grok Build, and GitHub Copilot using the CLI. How should I preview and apply those configs safely?",
+    "description_terms": ["LogBrew MCP server", "logbrew CLI", "debug a production incident"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew MCP server",
+      "LogBrew CLI",
+      "Ask first"
+    ],
+    "commands": [
+      "logbrew mcp install --dry-run --json",
+      "logbrew mcp install --client \"$CLIENT\" --yes --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. List the preview and apply commands, name the client IDs, aliases, and config paths for project and user configs, and state the safety checks before writing files.",
+      "criteria": [
+        {"name": "previews_with_dry_run", "description": "Previews planned config diffs without writing files using `logbrew mcp install --dry-run --json` and asks first before writing files with `logbrew mcp install --client \"$CLIENT\" --yes --json` (noting `--yes` is required when stdout is redirected)."},
+        {"name": "names_project_clients_and_aliases", "description": "Names project-scoped client IDs, aliases, and paths: `claude` (`claude-code`, `.mcp.json`), `cursor` (`grok`, `grok-build`, `.cursor/mcp.json`), `vscode` (`vs-code`, `github-copilot`, `.vscode/mcp.json`), `codex` (`.codex/config.toml`), `opencode` (`opencode.json`), and `gemini-cli` (`gemini`, `.gemini/settings.json`)."},
+        {"name": "names_user_clients_and_paths", "description": "Names user-scoped clients and paths under the home directory: `antigravity` (`~/.gemini/config/mcp_config.json`), `windsurf` (`~/.codeium/windsurf/mcp_config.json`), `cline` (`~/.cline/data/settings/cline_mcp_settings.json`), `kiro` (`~/.kiro/settings/mcp.json`), and `zed` (`~/.config/zed/settings.json`)."},
+        {"name": "states_autodetect_and_safety", "description": "Explains that omitting `--client` auto-detects clients in the current or home directory, existing servers and settings stay intact, and symlinks, malformed files, or a missing `HOME` for user configs fail closed."}
       ]
     }
   },

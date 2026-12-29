@@ -27,7 +27,9 @@ Grok Build (formerly Cursor):
 grok mcp add --transport http logbrew https://logbrew.co/mcp
 ```
 
-Other clients: add the URL as a remote (HTTP) MCP server. See
+Other clients: add `https://logbrew.co/mcp` as a remote HTTP MCP server, or
+configure supported clients with the `logbrew` CLI (see
+[references/cli.md](cli.md)). See
 [Connect an AI agent with MCP](https://docs.logbrew.co/guides/mcp).
 
 ## Tools
@@ -40,20 +42,22 @@ A tool runs the newest version of its operation. If the version in this table
 is older, use the input fields from the tool's input schema. Omit an optional
 field; do not send `null`.
 
-Operation tools omit the repeated result envelope `outputSchema` in
-`tools/list` to keep tool schemas compact, while still returning the same
-structured result envelope (`data`, `error`, and `provenance`). When using the
-`search` and `execute` tools, both declare the shared result envelope
-`outputSchema`; pass `output_schema: true` alongside `operation` in `search` to
-inspect an operation's exact `output_schema` JSON Schema before parsing its
-`data` payload.
+All 40 listed operation tools include a compact Draft 2020-12 `outputSchema`
+in `tools/list` that wraps each operation's output root type in the
+`{data, error, provenance}` result envelope. The full `tools/list` response
+stays under 9,500 estimated tokens. The unlisted `search` and `execute`
+compatibility tools declare the full shared result envelope `outputSchema`.
+Pass `output_schema: true` alongside `operation` in `search` to inspect an
+operation's exact `output_schema` JSON Schema before parsing its `data`
+payload.
 
 ## Prompts
 
-The server exposes 4 static MCP prompts via `prompts/list` and `prompts/get`.
-Every prompt uses read-only catalog operations, so all 4 work on both read-only
-and read-write connections. Each argument must be a non-empty string up to 256
-bytes without control characters.
+Both the hosted server and the local `logbrew mcp serve` server expose 4
+static MCP prompts via `prompts/list` and `prompts/get`. Every prompt uses
+read-only catalog operations, so all 4 work on both read-only and read-write
+connections. Each argument must be a non-empty string up to 256 bytes without
+control characters.
 
 | Prompt | Required arguments | Optional arguments | Purpose |
 | --- | --- | --- | --- |
