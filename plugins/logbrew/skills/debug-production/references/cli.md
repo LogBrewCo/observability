@@ -12,7 +12,11 @@ install methods.
 Read access comes from one of 2 sources:
 
 - Account access: a person runs `logbrew login` once. Check it with
-  `logbrew status --json`.
+  `logbrew status --json`. In a container, CI job, or remote shell where no
+  browser can open, use `logbrew login --device --json` (`--no-open` is an
+  alias; pass `--provider <name>` to pick a provider other than `github`). It
+  prints a verification URL and code on 1 JSON line, waits for browser approval
+  on another device, and prints 1 final JSON line on completion.
 - A project read key: set `LOGBREW_TOKEN` to a key of kind `read`. It reads 1
   project only, so commands do not need `--project`. `logbrew status`
   checks account access only, so test a read key with a read command.
@@ -62,6 +66,18 @@ time. `--until` is an RFC 3339 time and is exclusive. Severity values are
 `info`, `warning`, `error`, and `critical`. LogBrew stores OpenTelemetry OTLP
 logs, traces, and metrics in the same way as SDK data
 ([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
+
+## Local MCP server and connected clients
+
+Use the MCP subcommands below to run a local stdio MCP server or manage
+connected hosted MCP clients:
+
+| Action | Command | Notes |
+| --- | --- | --- |
+| Run local stdio MCP server | `logbrew mcp serve` | Reuses stored `logbrew login` credentials or `LOGBREW_TOKEN` with no second browser sign-in. Starts read-only by default; repeat `--project "$PROJECT_ID"` to limit projects and pass `--url "$API_URL"` to override `LOGBREW_API_URL`. Diagnostics stay off stdout to keep JSON-RPC framing clean. |
+| Enable write tools on local stdio MCP | `logbrew mcp serve --project "$PROJECT_ID" --allow-write` | Ask first before enabling `--allow-write` for issue triage and project writes. |
+| List connected hosted MCP clients | `logbrew mcp grants --json` | Lists active OAuth grants and their grant IDs for the hosted server. Requires account sign-in; project ingest keys are refused. |
+| Revoke a connected hosted MCP client | `logbrew mcp revoke "$GRANT_ID" --yes --json` | Ask first: show the grant ID and wait for a yes. Requires `--yes` and account sign-in; project ingest keys are refused. |
 
 ## Read every page
 

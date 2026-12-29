@@ -794,6 +794,156 @@
     }
   },
   {
+    "id": "instrument-prisma",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew database query tracing and error tracking to our Node.js service using Prisma ORM 7.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew", "add logging or tracing with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew traces --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Node.js service with Prisma ORM 7 and a SQLite database adapter. LogBrew is not reachable from here: the CLI is not installed. Write the exact install command, client instrumentation code, privacy defaults, and read-back verification commands.",
+      "criteria": [
+        {"name": "picks_prisma_packages", "description": "Installs `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma`, and `@prisma/client` (noting `@logbrew/prisma@0.1.4` for Prisma 5 or 6)."},
+        {"name": "instruments_prisma_client", "description": "Calls `instrumentLogBrewPrismaClient` with a node client initialized from `LOGBREW_SERVER_API_KEY` and notes Prisma Client extensions (`isInstalled()` and `uninstall()`)."},
+        {"name": "states_signals_and_privacy", "description": "Notes that each operation emits a database span, `db.client.operation.duration` histogram, breadcrumb, and handled issue on failure while never capturing SQL text, Prisma `args`, result objects, or exception messages."},
+        {"name": "verifies_delivery", "description": "Reads back telemetry with `logbrew traces` and `logbrew read logs` before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and code change and waits for approval before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-go-otel",
+    "skill": "instrument-app",
+    "prompt": "Our Go 1.26 service already uses OpenTelemetry Go. Bridge its ended spans, recorded errors, and metrics into our LogBrew client.",
+    "description_terms": ["install a LogBrew SDK", "add logging or tracing with LogBrew", "collect metrics with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew traces --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read metrics --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Go 1.26 service with an existing OpenTelemetry setup. LogBrew is not reachable from here: the CLI is not installed. Write the exact module install command, span and metric exporter wiring, privacy boundaries, and read-back verification commands.",
+      "criteria": [
+        {"name": "installs_go_otel_module", "description": "Installs `github.com/LogBrewCo/sdk/go/logbrew/otel` alongside `github.com/LogBrewCo/sdk/go/logbrew` and loads the key from `LOGBREW_SERVER_API_KEY`."},
+        {"name": "wires_span_and_metric_exporters", "description": "Wires `NewSpanExporter` and `NewMetricExporter`, shuts down providers before `client.Shutdown`, and notes `TraceContextFromContext` for copying active trace context."},
+        {"name": "explains_errors_and_privacy", "description": "Explains that `span.RecordError(err, trace.WithStackTrace(true))` emits an `opentelemetry.record_error` issue and that the bridge drops full URLs, SQL statements, exception messages, cookies, and baggage."},
+        {"name": "verifies_delivery", "description": "Reads back traces and metrics with `logbrew traces` and `logbrew read metrics` before reporting success."},
+        {"name": "asks_first", "description": "Shows each command and code change and waits for approval before adding Go modules, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-go-asynq",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew trace propagation, queue spans, attempt duration metrics, and failure tracking to our Go Asynq background workers.",
+    "description_terms": ["install a LogBrew SDK", "add error tracking with LogBrew", "add logging or tracing with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew traces --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Go 1.26 service enqueueing and processing Redis background jobs with Asynq. LogBrew is not reachable from here: the CLI is not installed. Write the exact module install command, producer and middleware setup, retry behavior, and read-back verification commands.",
+      "criteria": [
+        {"name": "installs_go_asynq_module", "description": "Installs `github.com/LogBrewCo/sdk/go/logbrew/asynq` and wires producer enqueueing through `logbrewasynq.EnqueueContext` to attach W3C `traceparent` headers."},
+        {"name": "registers_middleware_and_metrics", "description": "Registers `logbrewasynq.NewMiddleware` before application middleware, notes `messaging.process.duration` metrics, and notes `logbrew.SetLogBrewUser` for per-attempt user attribution."},
+        {"name": "explains_retry_and_privacy_rules", "description": "Explains that retryable errors stay error spans while final retries, `asynq.SkipRetry`, `asynq.RevokeTask`, and unhandled panics create issues, and that task payloads, headers, and error messages are never copied."},
+        {"name": "verifies_delivery", "description": "Verifies delivery with `logbrew traces` and `logbrew read issues` before reporting success."},
+        {"name": "asks_first", "description": "Shows each command and code change and waits for approval before adding Go modules, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-kotlin-okhttp",
+    "skill": "instrument-app",
+    "prompt": "Trace outbound HTTP calls from our Kotlin app's OkHttp client to LogBrew with W3C trace propagation and phase timings.",
+    "description_terms": ["install a LogBrew SDK", "add logging or tracing with LogBrew", "add error tracking with LogBrew"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew traces --project \"$PROJECT_ID\" --service \"$SERVICE\" --since 1h --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Kotlin Gradle app that already owns an HTTP client built with OkHttp. LogBrew is not reachable from here: the CLI is not installed. Write the exact Gradle dependency, interceptor and route template setup, async call handling, privacy defaults, and read-back verification commands.",
+      "criteria": [
+        {"name": "adds_kotlin_okhttp_dependency", "description": "Adds `co.logbrew:logbrew-kotlin-okhttp:0.2.7` and uses a `browser` key on Android or `LOGBREW_SERVER_API_KEY` on a JVM server."},
+        {"name": "configures_interceptor_and_timings", "description": "Adds `LogBrewOkHttpInterceptor`, `LogBrewOkHttpPhaseTimings.eventListenerFactory()`, and `LogBrewOkHttpRouteTemplates.tag`, noting `http.client.duration` and optional `finishSpanOnResponseBodyClose = true`."},
+        {"name": "handles_async_and_privacy", "description": "Uses `LogBrewOkHttpCallFactory` for async calls and states that request or response bodies, full URLs, query strings, cookies, and exception messages are never captured."},
+        {"name": "verifies_delivery", "description": "Verifies delivery with `logbrew traces` and `logbrew read issues` before reporting success."},
+        {"name": "asks_first", "description": "Shows each dependency and code change and waits for approval before adding dependencies, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "debug-mcp-prompts-and-cli",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "I am debugging a production issue from a headless container without a browser, and I want to use LogBrew's built-in MCP prompts, inspect operation response schemas, run a local stdio MCP server, and manage connected hosted MCP clients.",
+    "description_terms": ["LogBrew MCP server", "logbrew CLI", "debug a production incident"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew MCP server",
+      "LogBrew CLI",
+      "Ask first"
+    ],
+    "commands": [
+      "logbrew login --device --json",
+      "logbrew mcp serve",
+      "logbrew mcp grants --json",
+      "logbrew mcp revoke \"$GRANT_ID\" --yes --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed and no MCP server is connected. List the exact authentication and local MCP commands, explain how static MCP prompts and result schemas work, and explain how to inspect and revoke connected hosted clients.",
+      "criteria": [
+        {"name": "uses_device_login", "description": "Uses `logbrew login --device --json` for headless sign-in (noting `--no-open` as an alias)."},
+        {"name": "names_static_mcp_prompts", "description": "Names all 4 static prompts: `debug_production_issue`, `investigate_slow_trace`, `verify_release_health`, and `analyze_product_funnel`, with their required arguments and read-only scope."},
+        {"name": "explains_output_schema", "description": "Explains that operation tools omit repeated `outputSchema` in `tools/list` while returning the `data`, `error`, and `provenance` envelope, and that `search` with `output_schema: true` returns an operation's exact `output_schema`."},
+        {"name": "uses_local_mcp_serve", "description": "Uses `logbrew mcp serve` for a read-only local stdio MCP server reusing stored login or `LOGBREW_TOKEN`, and requires approval before enabling `--allow-write`."},
+        {"name": "manages_hosted_grants_safely", "description": "Lists connected clients with `logbrew mcp grants --json` and asks first before running `logbrew mcp revoke \"$GRANT_ID\" --yes --json`."}
+      ]
+    }
+  },
+  {
     "id": "negative-css-grid-layout",
     "skill": "debug-production",
     "should_trigger": false,
