@@ -133,9 +133,9 @@ linked trace or log evidence.
 ### 4. Check who is affected
 
 Read the impact fields of the investigation: the occurrence count, the
-trend, `impact.user_impact.status`, and the release, environment, and
-service distributions. Report counts and scope. Do not copy user IDs,
-emails, or other personal data into the report.
+trend, `impact.user_impact.status`, `impact.affected_subjects`, and the
+release, environment, and service distributions. Report counts and scope. Do
+not copy user IDs, emails, or other personal data into the report.
 
 ### 5. State what is still unknown
 

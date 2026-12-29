@@ -60,6 +60,21 @@ npx skills add LogBrewCo/observability
 
 See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across Grok Build (formerly Cursor), OpenCode, Kiro, Tessl, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion, or go directly to the guides for [Claude Code](https://docs.logbrew.co/guides/claude-code-mcp), [Google Antigravity](https://docs.logbrew.co/guides/antigravity), [OpenCode](https://docs.logbrew.co/guides/opencode), and [LLM observability](https://docs.logbrew.co/guides/llm-observability).
 
+## Workflow and editor integrations
+
+Connect LogBrew to editors, workflow engines, and AI platforms without installing an application SDK.
+
+| Integration | Package or source | What it does |
+| --- | --- | --- |
+| [n8n](https://docs.logbrew.co/guides/n8n) | [`n8n-nodes-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/apps/n8n) | Self-hosted community node for issue and alert triggers, log sending, issue resolution, and AI Agent tools. |
+| [VS Code](https://docs.logbrew.co/guides/vscode) | [`logbrew.logbrew`](https://github.com/LogBrewCo/sdk/tree/main/apps/vscode) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=logbrew.logbrew)) | Extension for VS Code, Grok Build (formerly Cursor), Windsurf, and Open VSX editors showing unresolved issues and recent errors. |
+| Zapier | [`apps/zapier`](https://github.com/LogBrewCo/sdk/tree/main/apps/zapier) | Issue and alert triggers, plus actions to send logs and resolve issues. |
+| Make | [`apps/make`](https://github.com/LogBrewCo/sdk/tree/main/apps/make) | Issue and alert triggers, plus modules to send logs, resolve issues, and call the API. |
+| Dify | [`apps/dify`](https://github.com/LogBrewCo/sdk/tree/main/apps/dify) | Read project issues, logs, and traces in Dify agents and workflows with a project read key. |
+| Raycast | [`apps/raycast`](https://github.com/LogBrewCo/sdk/tree/main/apps/raycast) | Search unresolved issues, inspect recent errors, and track new issues in the menu bar. |
+| Hugging Face | [`apps/huggingface`](https://github.com/LogBrewCo/sdk/tree/main/apps/huggingface) | Gradio MCP Space that reads project issues, logs, and traces with a project read key. |
+| Open WebUI | [`apps/open-webui`](https://github.com/LogBrewCo/sdk/tree/main/apps/open-webui) | Chat tool (`logbrew.py`) that reads project issues, logs, and traces with a project read key. |
+
 ## Pricing
 
 LogBrew starts with a generous free tier, no card needed: 100,000 errors, 50 GB of logs and actions, 50 GB of app metrics, and 50 million trace spans per month, with 30-day retention and unlimited team members and projects. Every plan includes errors, logs, distributed traces, metrics, product analytics, and the [hosted MCP server](https://logbrew.co/en/mcp-server). See [LogBrew pricing](https://logbrew.co/en/pricing) for Pro, Business, and Enterprise volume tiers.
