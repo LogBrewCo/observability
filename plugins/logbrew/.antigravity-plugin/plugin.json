@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "logbrew",
   "displayName": "LogBrew",
-  "version": "0.3.24",
+  "version": "0.3.25",
   "description": "Error tracking, logs, distributed traces, metrics, OpenTelemetry, and product analytics with MCP and 4 skills. Generous free tier, no card needed.",
   "logo": "assets/icon.png",
   "suggestedPrompts": [
