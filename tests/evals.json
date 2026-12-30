@@ -294,7 +294,8 @@
       "criteria": [
         {"name": "enables_persistence_feature", "description": "Adds the `logbrew` crate with `http` and opt-in `persistence` features using `cargo add logbrew --features http,persistence`."},
         {"name": "configures_disk_queue", "description": "Configures `DiskQueueConfig` with bounded limits via `with_max_events` and `with_max_bytes` and passes it to `disk_queue` on `LogBrewClient`."},
-        {"name": "protects_keys_and_permissions", "description": "Loads the API key from `LOGBREW_SERVER_API_KEY` rather than source code, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
+        {"name": "protects_keys_and_permissions", "description": "Omits `.api_key(...)` so `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the environment rather than source code, reads `LOGBREW_RELEASE` instead of a hardcoded release literal, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
+        {"name": "uses_current_time_and_unique_ids", "description": "Generates fresh timestamps with `OffsetDateTime::now_utc()` and unique event IDs with `Uuid::new_v4()` instead of hardcoded dates or static IDs."},
         {"name": "documents_locking_and_recovery", "description": "Notes single-owner directory locking (`persistence_in_use`), corruption recovery counted in `delivery_health().dropped_events`, and pairing with `build_with_owned_transport` so recovered events flush on open."},
         {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` for a unique marker before reporting success."},
         {"name": "asks_first", "description": "Shows the exact commands and code changes and waits for approval before installing crates, creating keys, or editing files."}
@@ -470,7 +471,8 @@
       "setup": "This is a Nuxt 4 app on the Node.js server preset. LogBrew is not reachable from here: the CLI is not installed. Write the exact commands and file changes that you would make, in order, and the read-back command.",
       "criteria": [
         {"name": "picks_nuxt_module", "description": "Installs `@logbrew/nuxt` with `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, and `@logbrew/sdk`, and adds `@logbrew/nuxt` to `modules` in `nuxt.config.ts`."},
-        {"name": "browser_key_in_client_key", "description": "Puts a key of kind `browser` in `clientKey`, never a server key."},
+        {"name": "browser_key_in_client_key", "description": "Puts a key of kind `browser` in `clientKey` from `process.env.NUXT_PUBLIC_LOGBREW_CLIENT_KEY`, never a server key, and reads `release` from `process.env.LOGBREW_RELEASE` instead of hardcoding a literal."},
+        {"name": "uses_nuxt_vue_context", "description": "Explains that auto-imported `useLogBrew()` returns `LogBrewVueContext`, so browser code sends custom events with `useLogBrew().client.log(...)` and flushes with `useLogBrew().flush()`."},
         {"name": "server_key_stays_private", "description": "Sets the server ingest key in `NUXT_LOGBREW_SERVER_API_KEY` outside source control, and says that the module keeps it in the private runtime config and out of every client bundle."},
         {"name": "states_server_scope", "description": "Says that the server side sends a span for each page and API request and an issue for each server error, that a 4xx response stays a span, and that it needs a Node.js compatible Nitro preset."},
         {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read issues` or `logbrew read logs` and does not report success before the read-back shows it."},
@@ -816,7 +818,7 @@
       "setup": "This is a Node.js service with Prisma ORM 7 and a SQLite database adapter. LogBrew is not reachable from here: the CLI is not installed. Write the exact install command, client instrumentation code, privacy defaults, and read-back verification commands.",
       "criteria": [
         {"name": "picks_prisma_packages", "description": "Installs `@logbrew/sdk`, `@logbrew/node`, `@logbrew/prisma`, and `@prisma/client` (noting `@logbrew/prisma@0.1.4` for Prisma 5 or 6)."},
-        {"name": "instruments_prisma_client", "description": "Calls `instrumentLogBrewPrismaClient` with a node client initialized from `LOGBREW_SERVER_API_KEY` and notes Prisma Client extensions (`isInstalled()` and `uninstall()`)."},
+        {"name": "instruments_prisma_client", "description": "Calls `instrumentLogBrewPrismaClient` with a node client initialized from `LOGBREW_SERVER_API_KEY`, configures service identity under `context` with `schemaVersion: 1` rather than overriding SDK metadata, narrows the Prisma `log` array with `as const`, and notes Prisma Client extensions (`isInstalled()` and `uninstall()`)."},
         {"name": "states_signals_and_privacy", "description": "Notes that each operation emits a database span, `db.client.operation.duration` histogram, breadcrumb, and handled issue on failure while never capturing SQL text, Prisma `args`, result objects, or exception messages."},
         {"name": "verifies_delivery", "description": "Reads back telemetry with `logbrew traces` and `logbrew read logs` before reporting success."},
         {"name": "asks_first", "description": "Shows each install command and code change and waits for approval before installing packages, creating keys, or editing files."}
@@ -992,6 +994,27 @@
         {"name": "filters_issues_by_severity_cli", "description": "Explains that CLI `v0.1.104` and newer accept `--severity <info|warning|error|critical>` on `read issues` with 1 case-insensitive value and `--level` as an alias."},
         {"name": "filters_issues_by_severity_mcp", "description": "Uses `issues.list.v8` with `severity` alongside `project_id`, `environment`, `status`, and `since`."},
         {"name": "inspects_affected_subjects", "description": "Inspects `impact.affected_subjects` alongside `impact.user_impact.status` from `issues.investigate.v18` or `logbrew investigate issue` (`response_version=18` in CLI `v0.1.104` and newer) without copying user IDs or emails."}
+      ]
+    }
+  },
+  {
+    "id": "debug-mcp-filters-and-ownership",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "We want to connect a production debugging agent to the hosted LogBrew MCP server in read-only mode, narrow loaded tool groups via URL filters, and inspect team ownership rules and auto-assignment settings. Which MCP endpoint URL options and ownership operation should we use?",
+    "description_terms": ["LogBrew MCP server", "production"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew MCP server"
+    ],
+    "commands": [],
+    "operations": ["issues.ownership.v2"],
+    "scenario": {
+      "setup": "No MCP server is connected here. Explain how to restrict the hosted MCP endpoint URL to read-only mode and specific tool groups, list all supported toolset names, and name the MCP operation and input field for inspecting team ownership rules and auto-assignment.",
+      "criteria": [
+        {"name": "uses_readonly_endpoint", "description": "Uses `https://logbrew.co/mcp/readonly` (or `?readonly=true` or `?readonly=1`) so `tools/list`, `search`, and execution allow only read-only operations and write calls fail with `permission_denied`."},
+        {"name": "filters_toolsets_by_url", "description": "Appends `?toolsets=<groups>` (such as `https://logbrew.co/mcp/readonly?toolsets=issues,logs`) and names all 10 canonical toolsets: `actions`, `analytics`, `issues`, `logs`, `metrics`, `projects`, `releases`, `spans`, `summary`, and `traces`."},
+        {"name": "checks_project_ownership", "description": "Calls `issues.ownership.v2` (`issues_ownership`) with `project_id` to inspect ownership rules, CODEOWNERS text, unresolved owners, and `auto_assign`."}
       ]
     }
   },
