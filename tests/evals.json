@@ -296,7 +296,7 @@
         {"name": "configures_disk_queue", "description": "Configures `DiskQueueConfig` with bounded limits via `with_max_events` and `with_max_bytes` and passes it to `disk_queue` on `LogBrewClient`."},
         {"name": "protects_keys_and_permissions", "description": "Omits `.api_key(...)` so `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the environment rather than source code, passes SDK identity (`\"logbrew-rust\"`, `\"0.2.9\"`) to `LogBrewClient::builder(...)` while setting service, environment, and `LOGBREW_RELEASE` via `TelemetryContext`, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
         {"name": "uses_current_time_and_unique_ids", "description": "Generates fresh timestamps with `OffsetDateTime::now_utc()` and unique event IDs with `Uuid::new_v4()` instead of hardcoded dates or static IDs."},
-        {"name": "documents_locking_and_recovery", "description": "Notes single-owner directory locking (`persistence_in_use`), corruption recovery counted in `delivery_health().dropped_events`, and pairing with `build_with_owned_transport` so recovered events flush on open."},
+        {"name": "documents_locking_and_recovery", "description": "Notes single-owner directory locking (`persistence_in_use`), corruption recovery counted in `delivery_health().dropped_events`, and delivery via `HttpTransport::new(HttpTransportConfig::default())`, `build_with_owned_transport`, and `shutdown_owned()` so queued and recovered events flush."},
         {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` for a unique marker before reporting success."},
         {"name": "asks_first", "description": "Shows the exact commands and code changes and waits for approval before installing crates, creating keys, or editing files."}
       ]
@@ -1103,6 +1103,35 @@
         {"name": "exports_register_and_error_handler", "description": "In `instrumentation.ts`, imports `createLogBrewNextRegister` and `createLogBrewNextRequestErrorHandler` from `@logbrew/next/instrumentation` and exports both `register` and `onRequestError`."},
         {"name": "states_register_and_env_behavior", "description": "Loads `LOGBREW_SERVER_API_KEY` from the environment, sets release and environment via `LOGBREW_RELEASE` and `LOGBREW_ENVIRONMENT` (or `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`), and notes that `register` captures `console.warn`, `console.error`, uncaught exceptions, and unhandled rejections in Node.js while doing nothing without a key or in the Edge runtime."},
         {"name": "reads_event_back", "description": "Verifies delivery with `logbrew read logs` or `logbrew read issues` before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-django",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew error tracking and structured logging to our Django web app.",
+    "description_terms": ["add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact packages, settings.py changes, environment variables, and read-back command.",
+      "criteria": [
+        {"name": "installs_django_packages", "description": "Installs `logbrew-sdk` and `logbrew-django` from PyPI and puts `logbrew_django.LogBrewDjangoMiddleware` in `MIDDLEWARE`."},
+        {"name": "configures_client_and_logger", "description": "Calls `LogBrewClient.create()` without hard-indexing the key in source, calls `logger.setLevel(logging.INFO)` so Python's default `WARNING` level does not drop `logger.info(...)` logs, attaches `LogBrewLoggingHandler`, and calls `configure_logbrew` with `HttpTransport()`."},
+        {"name": "sets_env_vars", "description": "Loads `LOGBREW_SERVER_API_KEY`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE` from the environment rather than hardcoding a literal release."},
+        {"name": "reads_event_back", "description": "Logs 1 test message with a unique marker and verifies delivery with `logbrew read logs` and `--search` before reporting success."},
         {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
       ]
     }
