@@ -1168,6 +1168,91 @@
     }
   },
   {
+    "id": "debug-read-key-status-and-scope",
+    "skill": "debug-production",
+    "should_trigger": true,
+    "prompt": "Our CI debugging runner has a LogBrew project read key in its environment instead of a signed-in user account. How do I verify the key, find its project ID, and know which CLI commands still need a project flag?",
+    "description_terms": ["logbrew CLI", "debug a production incident"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew CLI",
+      "Find the failing issue"
+    ],
+    "commands": [
+      "logbrew status --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --environment production --status unresolved --since \"$SYMPTOM_START\" --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "No MCP server is connected and the CLI is not installed here. Explain how to verify a project read key, how to look up its project ID without failing, and which CLI commands omit or require a project flag.",
+      "criteria": [
+        {"name": "validates_read_key_with_status", "description": "Uses `logbrew status --json` to validate the project read key against `GET /api/auth/read-key` and checks that it exits `0` with `authenticated: true`, `credential: \"read_key\"`, and `project_id`."},
+        {"name": "avoids_projects_list_on_read_key", "description": "Reads `project_id` from `logbrew status --json` rather than `logbrew projects --json`, noting that `logbrew projects --json` returns `403` for a project read key."},
+        {"name": "distinguishes_optional_and_required_project", "description": "Notes that telemetry reads (`read logs`, `read issues`, `read actions`, `read releases`, `read metrics`, `traces`, `read trace`) and `watch` omit `--project` with a read key, while `analytics` subcommands and `explain release|metric|span` still require `--project` or a default project."},
+        {"name": "names_default_project_fallback", "description": "Notes that omitting `--project` falls back to `LOGBREW_PROJECT_ID`, `LOGBREW_PROJECT`, or a repository `.env.local` or `.env`."}
+      ]
+    }
+  },
+  {
+    "id": "product-read-key-project-discovery",
+    "skill": "product-analytics",
+    "should_trigger": true,
+    "prompt": "Our analytics script runs with a LogBrew project read key in its environment and no default project file. How do I discover the project ID and run the overview and properties commands without hitting an error?",
+    "description_terms": ["read LogBrew analytics", "logbrew CLI"],
+    "steps": [
+      "Choose the evidence source",
+      "LogBrew CLI",
+      "Find the project and the events",
+      "Find where users come from",
+      "Report"
+    ],
+    "commands": [
+      "logbrew status --json",
+      "logbrew analytics overview --project \"$PROJECT_ID\" --since 24h --json",
+      "logbrew analytics properties --project \"$PROJECT_ID\" --since 24h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "No MCP server is connected and the CLI is not installed here. Explain how a read-key caller obtains the project ID and list the exact commands in order.",
+      "criteria": [
+        {"name": "gets_project_id_from_status", "description": "Reads `project_id` from `logbrew status --json` when `LOGBREW_TOKEN` holds a project read key, and avoids `logbrew projects --json` because it returns `403` on a read key."},
+        {"name": "passes_project_to_analytics", "description": "Explains that analytics subcommands still require `--project` (or a default project in `LOGBREW_PROJECT_ID`, `LOGBREW_PROJECT`, or a repository `.env` file) even with a project read key."},
+        {"name": "runs_overview_and_properties", "description": "Runs `logbrew analytics overview` with `--project` first to copy exact event names, then `logbrew analytics properties` to inspect `tag.utm_source` and `tag.referrer_domain`."},
+        {"name": "includes_six_line_report", "description": "Includes the 6-line report format (`Answer`, `Breakdown`, `Evidence`, `Change`, `Sample`, `Next`) with the 30-unit low-confidence threshold and `rate_change_significant` check."}
+      ]
+    }
+  },
+  {
+    "id": "release-ci-artifact-key-and-read-key",
+    "skill": "verify-release",
+    "should_trigger": true,
+    "prompt": "Our CI pipeline wants to record a completed production deployment and then verify release health using scoped project keys instead of an account login. Which key types work for recording the deployment versus checking release health, how do we find the project ID with a read key, and what commands should we run?",
+    "description_terms": ["Records the deployment", "logbrew CLI", "release is healthy"],
+    "steps": [
+      "Choose the evidence source",
+      "Name the release exactly",
+      "Make sure the deployments are recorded",
+      "Ask first",
+      "Read the release comparison"
+    ],
+    "commands": [
+      "logbrew status --json",
+      "logbrew read releases --project \"$PROJECT_ID\" --environment production --since 24h --json",
+      "logbrew deploy \"$DEPLOYMENT_ID\" --project \"$PROJECT_ID\" --release \"$RELEASE\" --environment production --service \"$SERVICE\" --status succeeded --started-at \"$STARTED_AT\" --finished-at \"$FINISHED_AT\" --json",
+      "logbrew explain release \"$RELEASE\" --project \"$PROJECT_ID\" --environment production --service \"$SERVICE\" --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "No MCP tools are connected and the CLI is not installed here. Explain which credential types work for recording a deployment and for reading release health, how a read-key caller discovers the project ID, and list the commands in order.",
+      "criteria": [
+        {"name": "accepts_artifact_key_for_deploy", "description": "Explains that recording a deployment accepts account access or a project artifact key (`--kind artifact`), and never accepts telemetry ingest keys (sdk, server, cli, browser) or a read key."},
+        {"name": "discovers_project_id_with_status", "description": "Uses `logbrew status --json` to read `project_id` when `LOGBREW_TOKEN` holds a project read key, avoiding `logbrew projects --json` (`403` on a read key)."},
+        {"name": "passes_project_to_explain_release", "description": "Notes that `read releases` can omit `--project` with a read key, whereas `explain release` still requires `--project` (or a default project from the environment or `.env`)."},
+        {"name": "asks_before_recording_deployment", "description": "Asks the person directly for any missing deployment values and for an explicit yes before running `logbrew deploy` with `--status succeeded`, then reads the comparison with `logbrew explain release`."}
+      ]
+    }
+  },
+  {
     "id": "negative-css-grid-layout",
     "skill": "debug-production",
     "should_trigger": false,
