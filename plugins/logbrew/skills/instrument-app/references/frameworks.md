@@ -15,9 +15,11 @@ shows the install command for each package manager.
 Show the person each install command and code change, and wait for a yes
 before you apply it.
 
-The Node.js, Python, Ruby, Go, PHP, Java, .NET, Rust, C (`0.2.3`), and C++
-(`0.2.4`) clients read `LOGBREW_SERVER_API_KEY` when the code passes no key. A
-key passed in code wins. Browser and mobile clients never read it.
+The Node.js, Python, Ruby, Go, PHP, Java, Kotlin JVM (`0.2.7`), .NET, Rust,
+server-side Swift on macOS and Linux (`0.1.29`), C (`0.2.3`), and C++ (`0.2.4`)
+clients read `LOGBREW_SERVER_API_KEY` when the code passes no key. A key passed
+in code wins. Browser and mobile clients (including Android, iOS, tvOS, and
+watchOS) never read it.
 
 ## Packages
 
@@ -68,6 +70,8 @@ key passed in code wins. Browser and mobile clients never read it.
 | Unity | `co.logbrew.unity` from OpenUPM | [Unity](https://docs.logbrew.co/guides/unity) | [`logbrew-unity`](https://github.com/LogBrewCo/sdk/tree/main/unity/logbrew-unity) |
 | C | Source and header client (`0.2.3`, tag `c/logbrew-c/v0.2.3`; pass `NULL` or `""` to read `LOGBREW_SERVER_API_KEY`) | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-c`](https://github.com/LogBrewCo/sdk/tree/main/c/logbrew-c) |
 | C++ | CMake `FetchContent` (`0.2.4`, tag `cpp/logbrew-cpp/v0.2.4`; pass `""` to read `LOGBREW_SERVER_API_KEY`); `logbrew setup --json` prints the block | [C and C++](https://docs.logbrew.co/guides/c-cpp) | [`logbrew-cpp`](https://github.com/LogBrewCo/sdk/tree/main/cpp/logbrew-cpp) |
+| Elixir, Phoenix, and Oban | OpenTelemetry OTLP/HTTP (no LogBrew SDK needed) | [Phoenix](https://docs.logbrew.co/guides/phoenix), [Oban](https://docs.logbrew.co/guides/oban) | OpenTelemetry OTLP/HTTP |
+| Flutter and Dart | OpenTelemetry OTLP/HTTP (no LogBrew SDK needed) | [OpenTelemetry](https://docs.logbrew.co/guides/opentelemetry) | OpenTelemetry OTLP/HTTP |
 
 ## Express
 
@@ -203,14 +207,23 @@ a yes before applying each step.
 
 Use a key of kind `browser` in `clientKey`, loaded from a public environment
 variable such as `process.env.PUBLIC_LOGBREW_CLIENT_KEY` in `astro.config`
-(never hardcode a key or pass a server key).
+(never hardcode a key or pass a server key). Pass `service`, `environment`,
+and a deployment `release` from the environment (never hardcode a fixed release
+literal).
 
 ```js
 import { defineConfig } from "astro/config";
 import logbrew from "@logbrew/astro";
 
 export default defineConfig({
-  integrations: [logbrew({ clientKey: process.env.PUBLIC_LOGBREW_CLIENT_KEY })]
+  integrations: [
+    logbrew({
+      clientKey: process.env.PUBLIC_LOGBREW_CLIENT_KEY,
+      service: "shop-web",
+      environment: process.env.LOGBREW_ENVIRONMENT || "production",
+      release: process.env.LOGBREW_RELEASE
+    })
+  ]
 });
 ```
 
@@ -220,7 +233,8 @@ export default defineConfig({
 - Every option ships in the page script, so every value is public. The build
   stops when it finds `apiKey` or `serverApiKey` in `astro.config`.
 - For pages that Astro renders on demand on a Node.js server, install
-  `@logbrew/node`, pass `server: true`, and set `LOGBREW_SERVER_API_KEY` in
+  `@logbrew/node`, pass `server: true`, and set `LOGBREW_SERVER_API_KEY`,
+  `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE` in
   the server environment. Each request then sends a span named with the route
   pattern, such as `GET /checkout/[cartId]`, an `http.server.duration` metric,
   and an issue when a page or endpoint throws. Prerendered pages send nothing
@@ -238,8 +252,11 @@ export const onRequest = sequence(logbrewMiddleware({ flushOnRequest: true }), y
 - Set `fetchSpans: true` so the browser span and the server span of a
   same-site `fetch` share 1 trace.
 - To verify, open a page (including an on-demand server-rendered page) and read
-  the events back with `logbrew read logs` and `logbrew read issues` before you
-  report success.
+  the events back with `logbrew read actions`, `logbrew read traces`, and
+  `logbrew read issues` before you report success. Default Astro capture emits
+  page-view actions, traces, and issues rather than logs; pass `consoleLevels`
+  (such as `["warn", "error"]`) to `logbrew(...)` if you also want to capture
+  and verify browser console logs with `logbrew read logs`.
 
 ## React
 
@@ -247,17 +264,37 @@ Use a key of kind `browser` in `clientKey`, loaded from your bundler's public
 environment variable (such as `import.meta.env.VITE_LOGBREW_CLIENT_KEY` in Vite
 or `process.env.NEXT_PUBLIC_LOGBREW_CLIENT_KEY` in Next.js).
 
+`createLogBrewReactClient(...)` creates a client without a transport, so call
+`installLogBrewBrowser({ client })` from `@logbrew/browser` to enable browser
+delivery (keepalive flushing on `pagehide` and `visibilitychange`, page views,
+breadcrumbs, and global error capture). Set `service`, `environment`, and a
+build-provided `release` in `context.resource` (never hardcode a fixed release
+literal).
+
 ```js
 import React from "react";
+import { installLogBrewBrowser } from "@logbrew/browser";
 import {
   LogBrewErrorBoundary,
   LogBrewProvider,
   createLogBrewReactClient
 } from "@logbrew/react";
 
+const release = import.meta.env.VITE_LOGBREW_RELEASE;
 const client = createLogBrewReactClient({
-  clientKey: import.meta.env.VITE_LOGBREW_CLIENT_KEY
+  clientKey: import.meta.env.VITE_LOGBREW_CLIENT_KEY,
+  context: {
+    schemaVersion: 1,
+    resource: {
+      service: { name: "checkout-web" },
+      deployment: {
+        environment: import.meta.env.VITE_LOGBREW_ENVIRONMENT || "production",
+        ...(release ? { release } : {})
+      }
+    }
+  }
 });
+const browser = installLogBrewBrowser({ client });
 
 export function App() {
   return React.createElement(
@@ -281,6 +318,11 @@ export function App() {
   );
 }
 ```
+
+Use `browser.flush()` or `browser.shutdown()` (or pass `browser.transport` to
+`useLogBrewActions().flush(...)`) when flushing manually. Verify delivery with
+`logbrew read actions`, `logbrew read traces`, or `logbrew read issues` before
+reporting success.
 
 ## Prisma
 
@@ -319,14 +361,14 @@ const logbrew = createLogBrewNodeClient({
 });
 
 const prisma = new PrismaClient({
-  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL }),
+  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./dev.db" }),
   log: (["info", "warn", "error"] as const).map((level) => ({ emit: "event" as const, level }))
 });
 const prismaTracing = instrumentLogBrewPrismaClient(prisma, {
   client: logbrew,
   databaseName: "app",
   metadata: {
-    release: process.env.LOGBREW_RELEASE,
+    ...(process.env.LOGBREW_RELEASE ? { release: process.env.LOGBREW_RELEASE } : {}),
     service: "checkout-api"
   }
 });
@@ -480,6 +522,7 @@ client = LogBrewClient.create(transport=HttpTransport())
 instrument_llama_index(client, capture_metrics=True)
 
 logger = logging.getLogger("support-agent")
+logger.setLevel(logging.INFO)
 logger.addHandler(LogBrewLoggingHandler(client))
 
 try:
@@ -491,10 +534,11 @@ finally:
 Call `instrument_llama_index` once before the first query or agent run. It uses
 the LlamaIndex instrumentation module rather than the legacy callback manager.
 Options: `capture_errors` (default `True`) and `capture_metrics` (default
-`False`). Attach `LogBrewLoggingHandler(client)` to the app logger and note
-both effects in the setup plan: `LogBrewLoggingHandler` attaches active trace
-and span IDs to logs and includes trace breadcrumbs on issues
-(`llama-index-core` 0.14.22+ propagates the trace into sync tool worker
+`False`). Set `logger.setLevel(logging.INFO)` so Python's default `WARNING`
+level does not drop `INFO` logs. Attach `LogBrewLoggingHandler(client)` to the
+app logger and note both effects in the setup plan: `LogBrewLoggingHandler`
+attaches active trace and span IDs to logs and includes trace breadcrumbs on
+issues (`llama-index-core` 0.14.22+ propagates the trace into sync tool worker
 threads; write tools as `async def` on older releases).
 
 ### Opt-in GenAI metrics (`capture_metrics=True`, default `False`)
@@ -1003,7 +1047,7 @@ LogBrew maps `service.name` to service, `service.version` to release, and
 `deployment.environment.name` (or `deployment.environment`) to environment.
 Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 Verify delivery with `logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
-(or with the MCP server, call `logs.list.v1` with `project_id`, `search`, and
+(or with the MCP server, call `logs_list` with `project_id`, `search`, and
 `since`).
 
 ### Infrastructure, platform, and CI guides
@@ -1105,15 +1149,19 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 Add `co.logbrew:logbrew-kotlin:0.2.7` (0.2.4 or later is required for Android
 crash and ANR reporting). Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
-`Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
-`apiKey`, never a `server`, `read`, or other key kind. Android apps never read
+`Application.onCreate`. Use a project ingest key of kind `sdk` (`--kind sdk`;
+`--kind browser` also works) injected through `BuildConfig` in `apiKey`, never
+a `server` key, `read` key, or hardcoded literal. Android apps never read
 `LOGBREW_SERVER_API_KEY`.
 
 ```kotlin
 class ShopApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        val client = LogBrewAndroid.createClient(apiKey = "LOGBREW_API_KEY", appName = "shop-android")
+        val client = LogBrewAndroid.createClient(
+            apiKey = BuildConfig.LOGBREW_INGEST_KEY,
+            appName = "shop-android",
+        )
         LogBrewAndroid.installCrashReporting(context = this, client = client)
     }
 }
@@ -1149,8 +1197,8 @@ direct question, and wait for a yes.
 
 Install `co.logbrew:logbrew-kotlin-okhttp:0.2.7` only when the app already owns
 an `OkHttpClient` (it depends on `co.logbrew:logbrew-kotlin:0.2.7` and OkHttp
-`5.5.1`). Use a `browser` key on Android or `LOGBREW_SERVER_API_KEY` on a JVM
-server service:
+`5.5.1`). Use an `sdk` ingest key (never a `server` or `read` key) on Android
+or `LOGBREW_SERVER_API_KEY` on a JVM server service:
 
 ```kotlin
 dependencies {
