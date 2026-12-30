@@ -392,20 +392,21 @@ MIDDLEWARE = [
 ```python
 # app startup code, for example at the end of settings.py
 import logging
-import os
 
-from logbrew_django import configure_logbrew, get_active_logbrew_trace
+from logbrew_django import configure_logbrew
 from logbrew_sdk import HttpTransport, LogBrewClient, LogBrewLoggingHandler
 
-client = LogBrewClient.create(
-    api_key=os.environ["LOGBREW_SERVER_API_KEY"],
-)
+client = LogBrewClient.create()
 logger = logging.getLogger("checkout-api")
+logger.setLevel(logging.INFO)
 logger.addHandler(LogBrewLoggingHandler(client, metadata={"service": "checkout-api"}))
 configure_logbrew(client=client, transport=HttpTransport(), service_name="checkout-api")
 ```
 
-Set `LOGBREW_ENVIRONMENT` and `LOGBREW_RELEASE` in the app's environment.
+`LogBrewClient.create()` reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_ENVIRONMENT`,
+and `LOGBREW_RELEASE` from the app's environment. Set
+`logger.setLevel(logging.INFO)` so Python's default `WARNING` level does not
+drop `logger.info(...)` logs.
 
 ## Flask
 
@@ -881,8 +882,8 @@ cargo add uuid --features v4
 
 ```rust
 use logbrew::{
-    DiskQueueConfig, LogBrewClient, LogEvent, TelemetryContext, TelemetryDeployment,
-    TelemetryNamedVersion, TelemetryResource,
+    AutomaticDeliveryConfig, DiskQueueConfig, HttpTransport, HttpTransportConfig, LogBrewClient,
+    LogEvent, TelemetryContext, TelemetryDeployment, TelemetryNamedVersion, TelemetryResource,
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
@@ -899,6 +900,7 @@ let context = TelemetryContext::new().with_resource(
                 .with_release(release),
         ),
 );
+let transport = HttpTransport::new(HttpTransportConfig::default())?;
 let mut client = LogBrewClient::builder("logbrew-rust", "0.2.9")
     .context(context)
     .disk_queue(
@@ -906,10 +908,11 @@ let mut client = LogBrewClient::builder("logbrew-rust", "0.2.9")
             .with_max_events(500)
             .with_max_bytes(2 * 1024 * 1024),
     )
-    .build()?;
+    .build_with_owned_transport(transport, AutomaticDeliveryConfig::default())?;
 let event_id = format!("evt_log_{}", Uuid::new_v4().simple());
 let timestamp = OffsetDateTime::now_utc().format(&Rfc3339)?;
 client.log(event_id, timestamp, LogEvent::new("worker started", "info"))?;
+client.shutdown_owned()?;
 ```
 
 When configuring `DiskQueueConfig` (which backs the bounded delivery queue with
