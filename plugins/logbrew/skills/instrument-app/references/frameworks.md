@@ -751,12 +751,27 @@ cargo add uuid --features v4
 ```
 
 ```rust
-use logbrew::{DiskQueueConfig, LogBrewClient, LogEvent};
+use logbrew::{
+    DiskQueueConfig, LogBrewClient, LogEvent, TelemetryContext, TelemetryDeployment,
+    TelemetryNamedVersion, TelemetryResource,
+};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
 
+let environment =
+    std::env::var("LOGBREW_ENVIRONMENT").unwrap_or_else(|_| "production".to_owned());
 let release = std::env::var("LOGBREW_RELEASE")?;
-let mut client = LogBrewClient::builder("checkout-service", release)
+let context = TelemetryContext::new().with_resource(
+    TelemetryResource::new()
+        .with_service(TelemetryNamedVersion::new("checkout-service"))
+        .with_deployment(
+            TelemetryDeployment::new()
+                .with_environment(environment)
+                .with_release(release),
+        ),
+);
+let mut client = LogBrewClient::builder("logbrew-rust", "0.2.9")
+    .context(context)
     .disk_queue(
         DiskQueueConfig::new("/var/lib/checkout/logbrew-queue")
             .with_max_events(500)
@@ -771,9 +786,13 @@ client.log(event_id, timestamp, LogEvent::new("worker started", "info"))?;
 When configuring `DiskQueueConfig` (which backs the bounded delivery queue with
 disk storage and zero new dependencies), note these 3 operational behaviors:
 
-- Keys and disk permissions: omit `.api_key(...)` so `LogBrewClient::builder(...)`
-  reads `LOGBREW_SERVER_API_KEY` from the environment, never from source code.
-  The queue uses owner-only permissions (`0700`
+- Keys, context, and disk permissions: omit `.api_key(...)` so
+  `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the
+  environment, never from source code. Pass the SDK identity
+  (`"logbrew-rust"`, `"0.2.9"`) to `LogBrewClient::builder(...)` and set
+  service, environment, and release via `.context(TelemetryContext::...)` (or
+  through `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
+  `LOGBREW_RELEASE`). The queue uses owner-only permissions (`0700`
   directory and `0600` event files on Unix) and never writes API keys to disk.
   Before capture returns, the client redacts, serializes, and checksums each
   event atomically.
@@ -951,8 +970,8 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 
 ## Kotlin Android crash and ANR reporting
 
-Add `co.logbrew:logbrew-kotlin:0.2.7` (minimum `co.logbrew:logbrew-kotlin:0.2.4`
-for Android crash and ANR reporting). Call
+Add `co.logbrew:logbrew-kotlin:0.2.7` (0.2.4 or later is required for Android
+crash and ANR reporting). Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
 `Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
 `apiKey`, never a `server`, `read`, or other key kind. Android apps never read

@@ -294,7 +294,7 @@
       "criteria": [
         {"name": "enables_persistence_feature", "description": "Adds the `logbrew` crate with `http` and opt-in `persistence` features using `cargo add logbrew --features http,persistence`."},
         {"name": "configures_disk_queue", "description": "Configures `DiskQueueConfig` with bounded limits via `with_max_events` and `with_max_bytes` and passes it to `disk_queue` on `LogBrewClient`."},
-        {"name": "protects_keys_and_permissions", "description": "Omits `.api_key(...)` so `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the environment rather than source code, reads `LOGBREW_RELEASE` instead of a hardcoded release literal, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
+        {"name": "protects_keys_and_permissions", "description": "Omits `.api_key(...)` so `LogBrewClient::builder(...)` reads `LOGBREW_SERVER_API_KEY` from the environment rather than source code, passes SDK identity (`\"logbrew-rust\"`, `\"0.2.9\"`) to `LogBrewClient::builder(...)` while setting service, environment, and `LOGBREW_RELEASE` via `TelemetryContext`, and notes owner-only disk permissions (`0700` directory and `0600` files) with no API keys written to disk."},
         {"name": "uses_current_time_and_unique_ids", "description": "Generates fresh timestamps with `OffsetDateTime::now_utc()` and unique event IDs with `Uuid::new_v4()` instead of hardcoded dates or static IDs."},
         {"name": "documents_locking_and_recovery", "description": "Notes single-owner directory locking (`persistence_in_use`), corruption recovery counted in `delivery_health().dropped_events`, and pairing with `build_with_owned_transport` so recovered events flush on open."},
         {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` for a unique marker before reporting success."},
@@ -560,7 +560,7 @@
     "scenario": {
       "setup": "The app is written in Kotlin, builds with Gradle, and already has an Application subclass. LogBrew is not reachable from here: the CLI is not installed. Write the exact dependency, commands, and file changes that you would make, in order, and the verification steps.",
       "criteria": [
-        {"name": "adds_kotlin_sdk", "description": "Adds `co.logbrew:logbrew-kotlin:0.2.4` or a later version."},
+        {"name": "adds_kotlin_sdk", "description": "Adds `co.logbrew:logbrew-kotlin:0.2.7` (0.2.4 or later for Android crash and ANR reporting)."},
         {"name": "installs_once_on_create", "description": "Calls `LogBrewAndroid.installCrashReporting` 1 time from `Application.onCreate` with the client from `LogBrewAndroid.createClient`."},
         {"name": "uses_browser_key", "description": "Uses a key of kind `browser` in `apiKey`, never a server key."},
         {"name": "explains_crash_and_anr_capture", "description": "Says that an uncaught exception becomes an `android.uncaught` issue, and that on Android 11 or later the next launch reads `ApplicationExitInfo` and sends ANRs as `android.anr` and native crashes as `android.native_crash`."},
