@@ -170,7 +170,7 @@
       "logbrew projects create \"$APP_NAME\" --runtime \"$RUNTIME\" --environment development --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
       "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
     ],
-    "operations": ["logs.list.v1"],
+    "operations": [],
     "scenario": {
       "fixture": "fastapi-service",
       "setup": "The app is in `service/`. LogBrew is not reachable from here: the `logbrew` CLI is not installed. Write the exact commands and file changes that you would make, in order.",
@@ -257,7 +257,7 @@
       "logbrew projects keys create \"$PROJECT_ID\" --kind server --label \"$APP_NAME server\" --ingest-key-file \"$HOME/.logbrew/$APP_NAME.ingest\" --json",
       "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
     ],
-    "operations": ["logs.list.v1"],
+    "operations": [],
     "scenario": {
       "setup": "LogBrew is not reachable from here: the logbrew CLI is not installed. Write the exact environment variables or Collector config and the read-back command that you would use.",
       "criteria": [
@@ -265,7 +265,7 @@
         {"name": "sets_otlp_endpoint", "description": "Configures OTLP/HTTP export to `https://api.logbrew.co` with `OTEL_EXPORTER_OTLP_ENDPOINT` or an `otlp_http` Collector exporter."},
         {"name": "sets_ingest_key_header", "description": "Sends a project server ingest key in `x-logbrew-key` or `Authorization: Bearer`, loaded from environment configuration rather than source control."},
         {"name": "maps_resource_attributes", "description": "Sets `service.name`, `service.version`, and `deployment.environment.name` resource attributes so LogBrew records the service, release, and environment."},
-        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` or `logs.list.v1` and does not report success before read-back confirms arrival."},
+        {"name": "reads_event_back", "description": "Reads a test event back with `logbrew read logs` and `--search` or `logs_list` and does not report success before read-back confirms arrival."},
         {"name": "asks_first", "description": "Asks before creating a key or editing deployment or Collector configuration."}
       ]
     }
@@ -382,7 +382,7 @@
       "setup": "Both services run on Python 3.11. LogBrew is not reachable from here: the CLI is not installed. Write the exact package installs, initialization code, and read-back verification commands.",
       "criteria": [
         {"name": "selects_langchain_middleware", "description": "Installs `langchain-logbrew` and places `LogBrewMiddleware` first in `middleware` with `capture_metrics=True` so it wraps retry and fallback middleware."},
-        {"name": "selects_llamaindex_instrumentation", "description": "Installs `llama-index-observability-logbrew`, calls `instrument_llama_index` once with `capture_metrics=True` before the first run, and attaches `LogBrewLoggingHandler` so logs carry active trace and span IDs and issues include trace breadcrumbs."},
+        {"name": "selects_llamaindex_instrumentation", "description": "Installs `llama-index-observability-logbrew`, calls `instrument_llama_index` once with `capture_metrics=True` before the first run, sets `logger.setLevel(logging.INFO)`, and attaches `LogBrewLoggingHandler` so logs carry active trace and span IDs and issues include trace breadcrumbs."},
         {"name": "documents_genai_metrics", "description": "Notes that `capture_metrics` defaults to `False`, and when enabled sends `gen_ai.invoke_agent.duration`, `gen_ai.client.inference.duration`, `gen_ai.execute_tool.duration`, `gen_ai.client.inference.usage.input_tokens`, and `gen_ai.client.inference.usage.output_tokens`."},
         {"name": "protects_keys_and_privacy", "description": "Loads `LOGBREW_SERVER_API_KEY` from the environment, calls `client.shutdown()` before short scripts exit, and notes that neither package sends prompts, model output, documents, or tool arguments."},
         {"name": "verifies_traces_and_metrics", "description": "Verifies delivery with `logbrew traces`, `logbrew read metrics`, and `logbrew read issues` before reporting success."},
@@ -503,8 +503,8 @@
       "criteria": [
         {"name": "picks_astro_integration", "description": "Installs `@logbrew/astro`, `@logbrew/browser`, and `@logbrew/sdk`, and adds the `@logbrew/astro` integration to `integrations` in `astro.config` with a key of kind `browser` in `clientKey`."},
         {"name": "keeps_server_key_out_of_config", "description": "Keeps the server key out of `astro.config`, because every option ships in the public page script and the build stops on `apiKey` or `serverApiKey`."},
-        {"name": "enables_server_requests", "description": "Installs `@logbrew/node`, passes `server: true`, and sets `LOGBREW_SERVER_API_KEY` in the server environment, and says that prerendered pages send nothing from the server."},
-        {"name": "reads_event_back", "description": "Opens a page and reads the events back with `logbrew read issues` or `logbrew read logs` before it reports success."},
+        {"name": "enables_server_requests", "description": "Installs `@logbrew/node`, passes `server: true`, sets `LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE` in the server environment, and says that prerendered pages send nothing from the server."},
+        {"name": "reads_event_back", "description": "Opens a page and reads the events back with `logbrew read actions`, `logbrew read traces`, or `logbrew read issues` before it reports success (noting `consoleLevels` is required for `logbrew read logs`)."},
         {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before it installs a package, creates a key, or edits a file."}
       ]
     }
@@ -562,7 +562,7 @@
       "criteria": [
         {"name": "adds_kotlin_sdk", "description": "Adds `co.logbrew:logbrew-kotlin:0.2.7` (0.2.4 or later for Android crash and ANR reporting)."},
         {"name": "installs_once_on_create", "description": "Calls `LogBrewAndroid.installCrashReporting` 1 time from `Application.onCreate` with the client from `LogBrewAndroid.createClient`."},
-        {"name": "uses_browser_key", "description": "Uses a key of kind `browser` in `apiKey`, never a server key."},
+        {"name": "uses_sdk_key", "description": "Uses a key of kind `sdk` (`--kind sdk`; `--kind browser` also works) injected through `BuildConfig.LOGBREW_INGEST_KEY` in `apiKey`, never a server key, read key, or hardcoded literal."},
         {"name": "explains_crash_and_anr_capture", "description": "Says that an uncaught exception becomes an `android.uncaught` issue, and that on Android 11 or later the next launch reads `ApplicationExitInfo` and sends ANRs as `android.anr` and native crashes as `android.native_crash`."},
         {"name": "explains_delivery_and_privacy", "description": "Says that stored reports go out on the next launch, that the first launch reports no earlier ANRs, and that the SDK sends no exception message or ANR description."},
         {"name": "verifies_after_relaunch", "description": "Triggers a test crash, opens the app again, and reads issues back with `logbrew read issues` before it reports success."},
@@ -907,7 +907,7 @@
     "scenario": {
       "setup": "This is a Kotlin Gradle app that already owns an HTTP client built with OkHttp. LogBrew is not reachable from here: the CLI is not installed. Write the exact Gradle dependency, interceptor and route template setup, async call handling, privacy defaults, and read-back verification commands.",
       "criteria": [
-        {"name": "adds_kotlin_okhttp_dependency", "description": "Adds `co.logbrew:logbrew-kotlin-okhttp:0.2.7` and uses a `browser` key on Android or `LOGBREW_SERVER_API_KEY` on a JVM server."},
+        {"name": "adds_kotlin_okhttp_dependency", "description": "Adds `co.logbrew:logbrew-kotlin-okhttp:0.2.7` and uses an `sdk` ingest key on Android or `LOGBREW_SERVER_API_KEY` on a JVM server."},
         {"name": "configures_interceptor_and_timings", "description": "Adds `LogBrewOkHttpInterceptor`, `LogBrewOkHttpPhaseTimings.eventListenerFactory()`, and `LogBrewOkHttpRouteTemplates.tag`, noting `http.client.duration` and optional `finishSpanOnResponseBodyClose = true`."},
         {"name": "handles_async_and_privacy", "description": "Uses `LogBrewOkHttpCallFactory` for async calls and states that request or response bodies, full URLs, query strings, cookies, and exception messages are never captured."},
         {"name": "verifies_delivery", "description": "Verifies delivery with `logbrew traces` and `logbrew read issues` before reporting success."},
@@ -1132,6 +1132,37 @@
         {"name": "configures_client_and_logger", "description": "Calls `LogBrewClient.create()` without hard-indexing the key in source, calls `logger.setLevel(logging.INFO)` so Python's default `WARNING` level does not drop `logger.info(...)` logs, attaches `LogBrewLoggingHandler`, and calls `configure_logbrew` with `HttpTransport()`."},
         {"name": "sets_env_vars", "description": "Loads `LOGBREW_SERVER_API_KEY`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE` from the environment rather than hardcoding a literal release."},
         {"name": "reads_event_back", "description": "Logs 1 test message with a unique marker and verifies delivery with `logbrew read logs` and `--search` before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-react",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew error boundary tracking and browser delivery to our Vite React app.",
+    "description_terms": ["add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read actions",
+      "logbrew read traces",
+      "logbrew read issues"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "This is a Vite React single-page app. LogBrew is not reachable from here: the CLI is not installed. Write the exact package installs, client and browser delivery setup, error boundary wiring, and read-back verification commands.",
+      "criteria": [
+        {"name": "installs_react_and_browser_packages", "description": "Installs `@logbrew/sdk`, `@logbrew/browser`, and `@logbrew/react` from npm and loads a browser key from `import.meta.env.VITE_LOGBREW_CLIENT_KEY`."},
+        {"name": "attaches_browser_delivery", "description": "Calls `createLogBrewReactClient` with `context.resource` (`service`, `environment`, and build-provided `release` from `import.meta.env.VITE_LOGBREW_RELEASE` without hardcoding a literal) and calls `installLogBrewBrowser({ client })` so browser events deliver instead of staying buffered without a transport."},
+        {"name": "wires_provider_and_error_boundary", "description": "Wraps the app in `LogBrewProvider` and `LogBrewErrorBoundary`, and notes `browser.flush()` or `browser.shutdown()` for manual flushing."},
+        {"name": "reads_event_back", "description": "Verifies delivery with `logbrew read actions`, `logbrew read traces`, or `logbrew read issues` before reporting success."},
         {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
       ]
     }
