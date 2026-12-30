@@ -3,7 +3,8 @@
 
 The checks are deterministic and make no model calls:
 
-- Skill frontmatter follows the Agent Skills format.
+- Skill frontmatter follows the Agent Skills format and matches the plugin
+  version in `metadata.version`.
 - Plugin and marketplace manifests parse and point at existing paths.
 - The Gemini CLI, Cursor, Antigravity, and Agent Plugins manifests match the
   Claude Code plugin in name, version, and MCP server URL; Gemini CLI and
@@ -11,9 +12,10 @@ The checks are deterministic and make no model calls:
 - The MiniMax manifest matches the Claude Code plugin in name and version and
   lists every skill.
 - The Claude and OpenAI directory fields point at existing files and stay
-  within the directory limits. The OpenAI text mentions no pricing, and each
-  review case names only tools the MCP server lists.
-- Every relative Markdown link resolves.
+  within the directory limits. The OpenAI text mentions no pricing, keeps
+  `release_notes` updated past 0.1.x, and each review case names only tools
+  the MCP server lists.
+- Every relative Markdown link and `#anchor` fragment resolves.
 - Every `logbrew` command in a skill parses against the help of the
   installed CLI (set LOGBREW_BIN to use another binary).
 - Every MCP operation and listed input field exists in the published
@@ -65,10 +67,13 @@ SEEDED_BAD_COMMANDS = (
     "logbrew read incidents --json",
     "logbrew explain release --project p --json",
     "logbrew deploy d --project p --release r --rollback --json",
+    "logbrew analytics compare --project p --since 24h --target-kind interaction --target-event signup_completed --segment a=A --segment b=B --breakdown tag.utm_source --json",
 )
 CRITERION_KEYS = {"name", "description"}
 CRITERION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 CODE_RE = re.compile(r"`([^`]+)`")
+HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
+OPTION_LINE_RE = re.compile(r"^  (--[a-z][a-z0-9-]*)(.*)$")
 SEEDED_LEAK_PROMPT = "Run `logbrew status --json` and tell me what it says."
 SEEDED_LEAK: JsonObject = {
     "prompt": SEEDED_LEAK_PROMPT,
@@ -82,6 +87,16 @@ SEEDED_BAD_NEGATIVE: JsonObject = {
     "prompt": "Broken negative eval self-test.",
     "forbidden_description_terms": ["stack trace"],
     "reason": "Seeded check that a forbidden term in the skill description fails.",
+    "scenario": {"criteria": [{"name": "avoids_skill", "description": "Does not run a production investigation."}]},
+}
+SEEDED_MISSING_NEGATIVE_SCENARIO: JsonObject = {
+    "id": "seeded-missing-negative-scenario",
+    "skill": "debug-production",
+    "should_trigger": False,
+    "expected_skill": None,
+    "prompt": "Negative eval missing behavioral scenario.",
+    "forbidden_description_terms": ["css"],
+    "reason": "Seeded check that a negative eval without scenario criteria fails.",
 }
 SEEDED_BAD_OPERATION = "`issues.list.v999`, `issues_not_a_tool`, and `logs.list.v1`: `project_id`, `not_a_field`"
 
@@ -102,6 +117,12 @@ def rel(path: Path) -> str:
 # Skill frontmatter
 
 
+def strip_yaml_quotes(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
 def read_frontmatter(path: Path) -> tuple[dict[str, str], str]:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
@@ -112,18 +133,30 @@ def read_frontmatter(path: Path) -> tuple[dict[str, str], str]:
         fail(f"{rel(path)}: frontmatter is not closed")
         return {}, text
     fields: dict[str, str] = {}
+    section: str | None = None
     for line in text[4:end].splitlines():
-        if not line.strip() or line.startswith((" ", "\t")):
+        if not line.strip():
+            continue
+        if line.startswith((" ", "\t")):
+            if section is None:
+                continue
+            subkey, sep, subvalue = line.strip().partition(":")
+            if sep:
+                fields[f"{section}.{subkey.strip()}"] = strip_yaml_quotes(subvalue.strip())
             continue
         key, sep, value = line.partition(":")
         if not sep:
             fail(f"{rel(path)}: frontmatter line has no key: {line}")
+            section = None
             continue
-        fields[key.strip()] = value.strip()
+        clean_key = key.strip()
+        clean_value = strip_yaml_quotes(value.strip())
+        fields[clean_key] = clean_value
+        section = clean_key if not clean_value else None
     return fields, text[end + 5 :]
 
 
-def check_skill(skill_dir: Path) -> dict[str, str]:
+def check_skill(skill_dir: Path, plugin_version: str) -> dict[str, str]:
     path = skill_dir / "SKILL.md"
     if not path.is_file():
         fail(f"{rel(skill_dir)}: missing SKILL.md")
@@ -142,8 +175,15 @@ def check_skill(skill_dir: Path) -> dict[str, str]:
     compatibility = fields.get("compatibility", "")
     if compatibility and len(compatibility) > 500:
         fail(f"{rel(path)}: compatibility must have 500 characters or fewer, has {len(compatibility)}")
-    for key in fields.keys() - ALLOWED_KEYS:
+    top_level_keys = {key for key in fields if "." not in key}
+    for key in top_level_keys - ALLOWED_KEYS:
         fail(f"{rel(path)}: unknown frontmatter key {key!r}")
+    metadata_version = fields.get("metadata.version", "")
+    if plugin_version and metadata_version != plugin_version:
+        fail(
+            f"{rel(path)}: metadata.version {metadata_version!r} must match "
+            f"plugins/logbrew/.claude-plugin/plugin.json ({plugin_version!r})"
+        )
     if len(body.splitlines()) > 500:
         fail(f"{rel(path)}: keep SKILL.md under 500 lines; move detail to references")
     return fields
@@ -152,7 +192,7 @@ def check_skill(skill_dir: Path) -> dict[str, str]:
 # Manifests
 
 
-def check_manifests() -> None:
+def check_manifests() -> str:
     plugin_path = PLUGIN / ".claude-plugin" / "plugin.json"
     market_path = ROOT / ".claude-plugin" / "marketplace.json"
     try:
@@ -160,7 +200,7 @@ def check_manifests() -> None:
         market_raw: object = json.loads(market_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"manifest does not parse: {error}")
-        return
+        return ""
     plugin = as_dict(plugin_raw)
     market = as_dict(market_raw)
     entries = [as_dict(entry) for entry in as_list(market.get("plugins"))]
@@ -179,6 +219,7 @@ def check_manifests() -> None:
         if not as_str(server.get("url")).startswith("https://"):
             fail(f"plugin.json: MCP server {name!r} must use an https URL")
     check_other_manifests(plugin)
+    return as_str(plugin.get("version"))
 
 
 AGENT_PLUGINS = "https://agent-plugins.org/schemas/1.0.0/"
@@ -438,7 +479,7 @@ def check_listing_assets(plugin: JsonObject, agent: JsonObject) -> None:
     prompts = as_list(ui.get("defaultPrompt"))
     if len(prompts) > 3 or any(not isinstance(p, str) or len(p) > 128 for p in prompts):
         fail("plugins/logbrew/plugin.json: interface.defaultPrompt takes up to 3 prompts of 128 characters")
-    check_openai_review(openai)
+    check_openai_review(openai, as_str(agent.get("version")))
 
 
 OPENAI_CASE_FIELDS = {
@@ -448,7 +489,7 @@ OPENAI_CASE_FIELDS = {
 PRICING_RE = re.compile(r"free tier|pricing|price|trial|discount|no card|\$\d", re.IGNORECASE)
 
 
-def check_openai_review(openai: JsonObject) -> None:
+def check_openai_review(openai: JsonObject, version: str) -> None:
     """The OpenAI plugin review needs exactly 5 positive and 3 negative test
     cases, and the plugin guidelines forbid pricing and promotions in the
     listing text."""
@@ -469,18 +510,54 @@ def check_openai_review(openai: JsonObject) -> None:
                 fail(f"plugins/logbrew/plugin.json: each {kind} test case needs {', '.join(OPENAI_CASE_FIELDS[kind])}")
     if not as_str(review.get("demo_recording_url")).startswith("https://"):
         fail("plugins/logbrew/plugin.json: review.demo_recording_url must be an https link to the review video")
-    if not as_str(as_dict(openai.get("publication")).get("release_notes")).strip():
+    release_notes = as_str(as_dict(openai.get("publication")).get("release_notes")).strip()
+    if not release_notes:
         fail("plugins/logbrew/plugin.json: publication.release_notes must describe this version")
+    semver = SEMVER_RE.fullmatch(version)
+    if semver and (int(semver.group(1)) > 0 or int(semver.group(2)) > 1) and "first public release" in release_notes.lower():
+        fail("plugins/logbrew/plugin.json: publication.release_notes must be updated for versions past 0.1.x")
 
 
-def check_links(path: Path) -> None:
+def markdown_anchors_from_text(text: str) -> set[str]:
+    """Return GitHub-style heading anchors from Markdown text, ignoring fenced blocks."""
+    anchors: set[str] = set()
+    counts: dict[str, int] = {}
+    in_fence = False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = HEADING_RE.match(line)
+        if not match:
+            continue
+        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", match.group(1))
+        heading = heading.replace("`", "")
+        slug = re.sub(r"[^\w\s-]", "", heading.lower()).replace(" ", "-")
+        count = counts.get(slug, 0)
+        counts[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
+def check_links(path: Path, anchor_cache: dict[Path, set[str]]) -> None:
     text = path.read_text(encoding="utf-8")
     for target in LINK_RE.findall(text):
-        if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+        if re.match(r"^[a-z]+:", target):
             continue
-        file_part = target.split("#", 1)[0]
-        if not (path.parent / file_part).exists():
+        file_part, sep, anchor = target.partition("#")
+        resolved = (path.parent / file_part).resolve() if file_part else path.resolve()
+        if file_part and not resolved.exists():
             fail(f"{rel(path)}: broken link {target}")
+            continue
+        if sep and anchor and resolved.is_file() and resolved.suffix == ".md":
+            anchors = anchor_cache.get(resolved)
+            if anchors is None:
+                anchors = markdown_anchors_from_text(resolved.read_text(encoding="utf-8"))
+                anchor_cache[resolved] = anchors
+            if anchor not in anchors:
+                fail(f"{rel(path)}: broken anchor {target}")
 
 
 # CLI commands
@@ -585,6 +662,29 @@ def matches(tokens: list[str], usage: Usage) -> bool:
     return position == len(pattern)
 
 
+def parse_help_options(text: str) -> dict[str, int]:
+    """Extract flag arity from an Options: section of CLI --help text."""
+    flags: dict[str, int] = {}
+    in_options = False
+    for line in text.splitlines():
+        if line == "Options:":
+            in_options = True
+            continue
+        if not in_options:
+            continue
+        if not line.strip():
+            in_options = False
+            continue
+        match = OPTION_LINE_RE.match(line)
+        if not match:
+            continue
+        name = match.group(1)
+        rest = match.group(2).lstrip()
+        values = 1 if rest.startswith("<") else 0
+        flags[name] = max(flags.get(name, 0), values)
+    return flags
+
+
 def collect_usage(commands: list[list[str]]) -> list[Usage]:
     binary = os.environ.get("LOGBREW_BIN", "logbrew")
     executable = shutil.which(binary) or binary
@@ -595,7 +695,7 @@ def collect_usage(commands: list[list[str]]) -> list[Usage]:
             topics.add((word, "--help"))
         if len(words) == 2:
             topics.add((*words, "--help"))
-    lines: set[str] = set()
+    parsed_lines: dict[str, Usage] = {}
     for topic in sorted(topics):
         try:
             result = subprocess.run(
@@ -604,12 +704,27 @@ def collect_usage(commands: list[list[str]]) -> list[Usage]:
         except (OSError, subprocess.TimeoutExpired) as error:
             fail(f"cannot run {binary} {' '.join(topic)}: {error}")
             continue
-        for line in (result.stdout + result.stderr).splitlines():
-            if line.startswith("  logbrew "):
-                lines.add(line.strip())
-    if not lines:
+        combined = result.stdout + result.stderr
+        option_flags = parse_help_options(combined)
+        for line in combined.splitlines():
+            if not line.startswith("  logbrew "):
+                continue
+            stripped = line.strip()
+            pattern, flags = parse_usage(stripped)
+            if "[options]" in stripped:
+                for opt_name, opt_values in option_flags.items():
+                    flags[opt_name] = max(flags.get(opt_name, 0), opt_values)
+            existing = parsed_lines.get(stripped)
+            if existing is None:
+                parsed_lines[stripped] = (pattern, flags)
+            else:
+                merged = dict(existing[1])
+                for opt_name, opt_values in flags.items():
+                    merged[opt_name] = max(merged.get(opt_name, 0), opt_values)
+                parsed_lines[stripped] = (pattern, merged)
+    if not parsed_lines:
         fail(f"{binary} --help printed no usage lines; install the released CLI")
-    return [parse_usage(line) for line in sorted(lines)]
+    return [parsed_lines[key] for key in sorted(parsed_lines)]
 
 
 # MCP catalog
@@ -851,13 +966,18 @@ def check_scenario(label: str, case: JsonObject, skill_text: str) -> str | None:
     return fixture
 
 
-def check_negative_eval(label: str, case: JsonObject, descriptions: dict[str, str]) -> None:
+def check_negative_eval(
+    label: str,
+    case: JsonObject,
+    descriptions: dict[str, str],
+    skill_texts: dict[str, str],
+) -> str | None:
     """Check a should_trigger: false negative or cross-skill boundary eval case."""
     skill = as_str(case.get("skill"))
     if not as_str(case.get("reason")).strip():
         fail(f"{label}: negative eval needs a non-empty reason")
-    if case.get("commands") or case.get("operations") or case.get("scenario"):
-        fail(f"{label}: negative eval must not declare commands, operations, or scenario")
+    if case.get("commands") or case.get("operations"):
+        fail(f"{label}: negative eval must not declare commands or operations")
     description = normalize(descriptions[skill])
     for term_obj in as_list(case.get("exclusion_terms")):
         term = as_str(term_obj)
@@ -873,10 +993,11 @@ def check_negative_eval(label: str, case: JsonObject, descriptions: dict[str, st
         if not term or normalize(term) not in description:
             fail(f"{label}: description of {skill} does not mention routing term {term!r}")
     expected_skill = case.get("expected_skill")
+    allowed_text = skill_texts.get(skill, "")
     if expected_skill is not None:
         if not isinstance(expected_skill, str) or expected_skill not in descriptions or expected_skill == skill:
             fail(f"{label}: expected_skill {expected_skill!r} must name a different known skill")
-            return
+            return None
         if not routing_terms:
             fail(f"{label}: cross-skill boundary eval needs routing_terms")
         expected_description = normalize(descriptions[expected_skill])
@@ -887,11 +1008,13 @@ def check_negative_eval(label: str, case: JsonObject, descriptions: dict[str, st
             term = as_str(term_obj)
             if not term or normalize(term) not in expected_description:
                 fail(f"{label}: description of {expected_skill} does not mention {term!r}")
+        allowed_text = f"{skill_texts.get(expected_skill, '')} {allowed_text}"
     elif not as_list(case.get("exclusion_terms")) and not as_list(case.get("forbidden_description_terms")):
         fail(f"{label}: negative eval needs exclusion_terms or forbidden_description_terms")
+    return check_scenario(label, case, allowed_text)
 
 
-def check_evals(descriptions: dict[str, str]) -> list[str]:
+def check_evals(descriptions: dict[str, str], skill_texts: dict[str, str]) -> list[str]:
     path = ROOT / "tests" / "evals.json"
     try:
         raw_cases: object = json.loads(path.read_text(encoding="utf-8"))
@@ -923,7 +1046,7 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
             continue
         if not should_trigger:
             negative_covered.add(skill)
-            check_negative_eval(label, case, descriptions)
+            fixtures.add(check_negative_eval(label, case, descriptions, skill_texts))
             continue
         covered.add(skill)
         description = normalize(descriptions[skill])
@@ -940,9 +1063,7 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
                 fail(f"{label}: step {step!r} is missing or out of order in {skill}/SKILL.md")
             else:
                 offset = found + 1
-        everything = normalize(
-            " ".join(p.read_text(encoding="utf-8") for p in sorted(skill_dir.rglob("*.md")))
-        )
+        everything = skill_texts[skill]
         for command_obj in as_list(case.get("commands")):
             command = as_str(command_obj)
             if normalize(command) not in everything:
@@ -968,27 +1089,41 @@ def check_evals(descriptions: dict[str, str]) -> list[str]:
         del failures[before:]
     if "debug-production" in descriptions:
         before = len(failures)
-        check_negative_eval("self-test", SEEDED_BAD_NEGATIVE, descriptions)
+        check_negative_eval("self-test", SEEDED_BAD_NEGATIVE, descriptions, skill_texts)
         if len(failures) != before + 1:
             fail("self-test: a broken negative eval was not reported")
+        else:
+            del failures[before:]
+        before = len(failures)
+        check_negative_eval("self-test", SEEDED_MISSING_NEGATIVE_SCENARIO, descriptions, skill_texts)
+        if len(failures) != before + 1:
+            fail("self-test: a negative eval missing scenario criteria was not reported")
         else:
             del failures[before:]
     return commands
 
 
 def main() -> int:
+    plugin_version = check_manifests()
     descriptions: dict[str, str] = {}
+    skill_texts: dict[str, str] = {}
     skill_dirs = sorted(p for p in SKILLS.iterdir() if p.is_dir())
     if not skill_dirs:
         fail("no skills found")
     for skill_dir in skill_dirs:
-        fields = check_skill(skill_dir)
+        fields = check_skill(skill_dir, plugin_version)
         descriptions[skill_dir.name] = fields.get("description", "")
-    check_manifests()
+        skill_texts[skill_dir.name] = normalize(
+            " ".join(p.read_text(encoding="utf-8") for p in sorted(skill_dir.rglob("*.md")))
+        )
 
     markdown = [ROOT / "README.md", PLUGIN / "README.md", *sorted(SKILLS.rglob("*.md"))]
+    anchor_cache: dict[Path, set[str]] = {}
     for path in markdown:
-        check_links(path)
+        check_links(path, anchor_cache)
+    seeded_anchors = markdown_anchors_from_text("# First Heading\n\n## More CLI commands\n")
+    if "more-cli-commands" not in seeded_anchors or "missing-anchor" in seeded_anchors:
+        fail("self-test: markdown anchor extraction did not match expected headings")
 
     catalog, write_operations = load_catalog()
     check_writes(write_operations)
@@ -1000,7 +1135,7 @@ def main() -> int:
         if catalog:
             check_operations(path, text, catalog)
         found.extend((path, command) for command in extract_commands(text))
-    found.extend((ROOT / "tests" / "evals.json", case_command) for case_command in check_evals(descriptions))
+    found.extend((ROOT / "tests" / "evals.json", case_command) for case_command in check_evals(descriptions, skill_texts))
 
     parsed: list[tuple[Path, str, list[str]]] = []
     for path, command in found:

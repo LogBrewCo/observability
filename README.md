@@ -54,7 +54,10 @@ Gemini CLI, with the skills and the LogBrew MCP server in 1 extension:
 gemini extensions install https://github.com/LogBrewCo/observability
 ```
 
-Then run `/mcp auth logbrew` in Gemini CLI to sign in.
+Install without `--ref` so Gemini CLI downloads the packaged GitHub release
+archive containing `skills/` alongside `gemini-extension.json`. Installing
+from a Git ref such as `--ref main` connects only the MCP server and skips the
+4 skills. Then run `/mcp auth logbrew` in Gemini CLI to sign in.
 
 Google Antigravity, with the skills and the LogBrew MCP server in 1 plugin:
 
@@ -163,8 +166,9 @@ plugins/logbrew/skills/
 
 ## Checks
 
-`python3 scripts/check.py` checks the skill format, the links, and the eval
-cases in [`tests/evals.json`](tests/evals.json). It checks that the Claude
+`python3 scripts/check.py` checks the skill format, `metadata.version` parity,
+relative file and `#anchor` links, and the eval cases in
+[`tests/evals.json`](tests/evals.json). It checks that the Claude
 Code, Gemini CLI, Grok Build (formerly Cursor; `.cursor-plugin`), Google
 Antigravity, and Agent Plugins manifests agree on the name, version, and MCP
 server, and that the MiniMax manifest has the same name and version and lists
@@ -189,9 +193,11 @@ Each positive eval case is a prompt with the steps, commands, and operations
 that the skill must give for it, plus a scenario that a model runs: the setup,
 an optional app from [`tests/fixtures`](tests/fixtures), and the criteria that
 a grader scores the reply on. Negative trigger and cross-skill boundary cases
-(`should_trigger: false`) verify that unrelated tasks and neighboring skill
-prompts stay routed cleanly. To run the scenarios with and without the skills,
-build the Tessl plugin and run its evals:
+(`should_trigger: false`) also carry behavioral scenarios exported to Tessl
+alongside static description checks, verifying that unrelated tasks do not
+trigger LogBrew and neighboring prompts route to the expected skill. To run
+all scenarios with and without the skills, build the Tessl plugin and run its
+evals:
 
 ```bash
 python3 scripts/tessl_plugin.py /tmp/logbrew-tessl
