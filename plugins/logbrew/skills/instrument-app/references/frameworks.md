@@ -137,17 +137,25 @@ app.get("/orders/:orderId", defineHandler((c) => {
 
 ```ts
 // instrumentation.ts
-import { createLogBrewNextRequestErrorHandler } from "@logbrew/next/instrumentation";
+import {
+  createLogBrewNextRegister,
+  createLogBrewNextRequestErrorHandler
+} from "@logbrew/next/instrumentation";
+
+export const register = createLogBrewNextRegister();
 
 export const onRequestError = createLogBrewNextRequestErrorHandler({
-  serverApiKey: process.env.LOGBREW_SERVER_API_KEY,
   onCaptureError(error) {
     console.error("LogBrew request-error capture failed", error);
   }
 });
 ```
 
-Issues get the release and environment from `LOGBREW_RELEASE` and
+Both hooks read `LOGBREW_SERVER_API_KEY` from the environment. In the Node.js
+runtime, `register` sends server `console.warn` and `console.error` calls as
+logs and uncaught exceptions and unhandled rejections as issues. Without a key,
+or in the Edge runtime, `register` does nothing so `next build` needs no key.
+Issues and logs get the release and environment from `LOGBREW_RELEASE` and
 `LOGBREW_ENVIRONMENT`, or from `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`.
 `LOGBREW_SERVICE_NAME` sets the service.
 
@@ -359,6 +367,7 @@ logbrew = init_logbrew(
 )
 client = logbrew.client
 logger = logging.getLogger("checkout-api")
+logger.setLevel(logging.INFO)
 logger.addHandler(logbrew.logging_handler)
 ```
 
@@ -367,7 +376,8 @@ logger.addHandler(logbrew.logging_handler)
 release from `LOGBREW_RELEASE` set by a deployment or build identifier
 environment variable (such as a deploy tag or commit SHA). Never hardcode a
 fixed literal like `1.0.0`, `latest`, or a branch name, even as a local
-default.
+default. Set `logger.setLevel(logging.INFO)` so Python's default `WARNING`
+level does not drop `logger.info(...)` logs.
 
 ## Django
 
@@ -709,12 +719,131 @@ gem "logbrew-sdk", "~> 0.1.24"
 
 ```bash
 export LOGBREW_SERVER_API_KEY="your project-scoped server ingest key"
+export LOGBREW_CAPTURE_RAILS_LOGS="true"
 bin/rails server
 ```
 
 No initializer is needed. Without `LOGBREW_SERVER_API_KEY`, the integration
 stays off. `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
 `LOGBREW_RELEASE` set the service, environment, and release.
+`LOGBREW_CAPTURE_RAILS_LOGS` defaults to `false`; set it to `true` to ship
+application-owned `Rails.logger` messages emitted under `Rails.root` inside an
+active request or ActiveJob trace.
+
+## PHP and Laravel
+
+Install `logbrew/sdk` (`0.1.29`, requires PHP 8.2 or newer):
+
+```bash
+composer require logbrew/sdk
+```
+
+### Laravel
+
+Add the config-cache-safe channel in `config/logging.php`:
+
+```php
+use LogBrew\LaravelLoggerFactory;
+
+'channels' => [
+    'logbrew' => LaravelLoggerFactory::configuration(
+        apiKey: env('LOGBREW_SERVER_API_KEY'),
+        service: env('LOGBREW_SERVICE_NAME', env('APP_NAME', 'laravel-app')),
+        release: env('LOGBREW_RELEASE'),
+        environment: env('LOGBREW_ENVIRONMENT', env('APP_ENV', 'production')),
+    ),
+],
+```
+
+Keep the existing log channel and opt in through environment variables:
+
+```dotenv
+LOG_CHANNEL=stack
+LOG_STACK=single,logbrew
+LOGBREW_SERVER_API_KEY=
+LOGBREW_SERVICE_NAME=checkout-api
+LOGBREW_ENVIRONMENT=production
+LOGBREW_RELEASE=
+```
+
+Set `LOGBREW_RELEASE` to a non-empty deployment or build identifier (such as a
+deploy tag or commit SHA) before loading `config/logging.php`. When `apiKey` is
+empty in a cached config, the factory reads `LOGBREW_SERVER_API_KEY` from the
+process environment at runtime.
+
+`LaravelLoggerFactory` wraps `LogBrewMonologHandler` in
+`LaravelBufferedHandler`, which buffers accepted records (`level: 'warning'`
+and `bufferSize: 100` by default) and flushes them in 1 batch on application
+termination (after the response under PHP-FPM and Octane), on
+`Queue\Events\Looping`, on PHP shutdown, or when the buffer reaches
+`bufferSize`. Pass `level: 'info'` when shipping `info` verification logs;
+buffered delivery uses a 2-second timeout and 0 retries.
+
+Register queue job spans and failure issues once in `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Support\Facades\Queue;
+use LogBrew\LaravelLoggerFactory;
+
+$config = config('logging.channels.logbrew');
+if (is_array($config)) {
+    (new LaravelLoggerFactory())->registerQueueTelemetry(
+        Queue::getFacadeRoot(),
+        $config,
+    );
+}
+```
+
+### PHP client and worker persistence
+
+Pass `apiKey: null` so `LogBrewClient::create(...)` reads
+`LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and
+`LOGBREW_RELEASE` from the environment. Generate a unique event ID per event
+(never reuse a static ID in a request handler or worker loop), and read
+`LOGBREW_PERSISTENCE_KEY` with `getenv('LOGBREW_PERSISTENCE_KEY')` rather than
+`$_ENV` (which is empty under PHP's default `variables_order = "GPCS"`):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use LogBrew\EncryptedFileEventStore;
+use LogBrew\HttpTransport;
+use LogBrew\LogBrewClient;
+use LogBrew\LogBrewWorkerLifecycle;
+
+$rawKey = getenv('LOGBREW_PERSISTENCE_KEY');
+$key = is_string($rawKey) ? base64_decode($rawKey, true) : false;
+if (!is_string($key) || strlen($key) !== 32) {
+    throw new RuntimeException('LOGBREW_PERSISTENCE_KEY must decode to 32 raw bytes.');
+}
+
+$store = EncryptedFileEventStore::open('/var/lib/checkout-worker/logbrew/worker-0', $key);
+$client = LogBrewClient::create(
+    apiKey: null,
+    sdkName: 'logbrew-php',
+    sdkVersion: '0.1.29',
+    eventStore: $store,
+);
+$lifecycle = LogBrewWorkerLifecycle::create($client, new HttpTransport());
+
+$lifecycle->run(static function () use ($client): void {
+    $client->log(
+        'evt_log_' . bin2hex(random_bytes(8)),
+        gmdate(DATE_ATOM),
+        [
+            'message' => 'job completed',
+            'level' => 'info',
+            'logger' => 'checkout-worker',
+        ],
+    );
+});
+
+$lifecycle->shutdown();
+```
 
 ## ASP.NET Core
 

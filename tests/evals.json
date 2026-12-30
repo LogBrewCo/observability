@@ -176,7 +176,7 @@
       "setup": "The app is in `service/`. LogBrew is not reachable from here: the `logbrew` CLI is not installed. Write the exact commands and file changes that you would make, in order.",
       "criteria": [
         {"name": "detects_framework", "description": "Identifies a Python FastAPI app with its entry point in main.py, and runs `logbrew setup --json` to detect it, or asks the person to install the CLI."},
-        {"name": "picks_sdk", "description": "Picks the `logbrew-fastapi` package from PyPI and calls `init_logbrew` once in the app startup code."},
+        {"name": "picks_sdk", "description": "Picks the `logbrew-fastapi` package from PyPI, calls `init_logbrew` once in the app startup code, and sets `logger.setLevel(logging.INFO)` so Python's default `WARNING` level does not drop `logger.info(...)` logs."},
         {"name": "key_in_owner_only_file", "description": "Gets the key with `logbrew projects create` and `--ingest-key-file`, so the CLI writes the key to an owner-only file and never prints it."},
         {"name": "key_from_environment", "description": "Loads the key from an environment variable such as `LOGBREW_SERVER_API_KEY`, never from a source file."},
         {"name": "sets_release", "description": "Sets the service name, the environment, and a release from the deployment, not latest or a branch name."},
@@ -1015,6 +1015,95 @@
         {"name": "uses_readonly_endpoint", "description": "Uses `https://logbrew.co/mcp/readonly` (or `?readonly=true` or `?readonly=1`) so `tools/list`, `search`, and execution allow only read-only operations and write calls fail with `permission_denied`."},
         {"name": "filters_toolsets_by_url", "description": "Appends `?toolsets=<groups>` (such as `https://logbrew.co/mcp/readonly?toolsets=issues,logs`) and names all 10 canonical toolsets: `actions`, `analytics`, `issues`, `logs`, `metrics`, `projects`, `releases`, `spans`, `summary`, and `traces`."},
         {"name": "checks_project_ownership", "description": "Calls `issues.ownership.v2` (`issues_ownership`) with `project_id` to inspect ownership rules, CODEOWNERS text, unresolved owners, and `auto_assign`."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-rails",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew error tracking and application log capture to our Ruby on Rails service.",
+    "description_terms": ["add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact Gemfile entry, environment variables, and read-back command.",
+      "criteria": [
+        {"name": "adds_gem", "description": "Adds `gem \"logbrew-sdk\", \"~> 0.1.24\"` to the Gemfile and notes that no initializer is needed."},
+        {"name": "enables_rails_log_capture", "description": "Exports `LOGBREW_SERVER_API_KEY` and `LOGBREW_CAPTURE_RAILS_LOGS=\"true\"` (noting the default is `false`) so `Rails.logger` messages under `Rails.root` inside an active request or ActiveJob trace are shipped."},
+        {"name": "sets_deployment_vars", "description": "Sets `LOGBREW_SERVICE_NAME`, `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE` from deployment metadata rather than hardcoding a literal release."},
+        {"name": "reads_event_back", "description": "Logs 1 test message with a unique marker and verifies delivery with `logbrew read logs` and `--search` before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-laravel-php",
+    "skill": "instrument-app",
+    "prompt": "Set up LogBrew logging, queue job tracing, and encrypted persistent worker delivery for our PHP and Laravel application.",
+    "description_terms": ["add logging or tracing with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact install command, Laravel logging and queue setup, persistent worker setup, and read-back command.",
+      "criteria": [
+        {"name": "installs_php_sdk", "description": "Installs `logbrew/sdk` (`0.1.29`) with `composer require logbrew/sdk`."},
+        {"name": "configures_laravel_channel", "description": "Configures the `logbrew` channel with `LaravelLoggerFactory::configuration` using `LOGBREW_SERVER_API_KEY` and `LOGBREW_RELEASE`, enables `LOG_STACK=single,logbrew`, and notes that `LaravelBufferedHandler` flushes on application termination, `Queue\\Events\\Looping`, PHP shutdown, or when `bufferSize` fills."},
+        {"name": "registers_queue_telemetry", "description": "Registers queue spans and failure issues once in `AppServiceProvider::boot()` with `registerQueueTelemetry`."},
+        {"name": "uses_safe_worker_persistence", "description": "Reads `LOGBREW_PERSISTENCE_KEY` via `getenv('LOGBREW_PERSISTENCE_KEY')` rather than `$_ENV`, opens `EncryptedFileEventStore::open`, passes `apiKey: null` to `LogBrewClient::create`, and generates a dynamic event ID per event such as `bin2hex(random_bytes(8))`."},
+        {"name": "reads_event_back", "description": "Verifies delivery with `logbrew read logs` and `--search` for a unique marker before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
+      ]
+    }
+  },
+  {
+    "id": "instrument-nextjs",
+    "skill": "instrument-app",
+    "prompt": "Add LogBrew server error tracking and server console and crash capture to our Next.js App Router app.",
+    "description_terms": ["add error tracking with LogBrew", "right SDK"],
+    "steps": [
+      "Read the app",
+      "Detect the framework",
+      "Get a project and a key",
+      "Ask first",
+      "Install the SDK and add the setup code",
+      "Ask first",
+      "Read the event back"
+    ],
+    "commands": [
+      "logbrew read logs --project \"$PROJECT_ID\" --search \"$MARKER\" --since 1h --json",
+      "logbrew read issues --project \"$PROJECT_ID\" --since 1h --json"
+    ],
+    "operations": [],
+    "scenario": {
+      "setup": "LogBrew is not reachable from here: the CLI is not installed. Write the exact packages, instrumentation file changes, environment variables, and read-back command.",
+      "criteria": [
+        {"name": "installs_next_packages", "description": "Installs `@logbrew/sdk`, `@logbrew/node`, and `@logbrew/next` from npm."},
+        {"name": "exports_register_and_error_handler", "description": "In `instrumentation.ts`, imports `createLogBrewNextRegister` and `createLogBrewNextRequestErrorHandler` from `@logbrew/next/instrumentation` and exports both `register` and `onRequestError`."},
+        {"name": "states_register_and_env_behavior", "description": "Loads `LOGBREW_SERVER_API_KEY` from the environment, sets release and environment via `LOGBREW_RELEASE` and `LOGBREW_ENVIRONMENT` (or `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`), and notes that `register` captures `console.warn`, `console.error`, uncaught exceptions, and unhandled rejections in Node.js while doing nothing without a key or in the Edge runtime."},
+        {"name": "reads_event_back", "description": "Verifies delivery with `logbrew read logs` or `logbrew read issues` before reporting success."},
+        {"name": "asks_first", "description": "Shows each install command and file change and waits for a yes before installing packages, creating keys, or editing files."}
       ]
     }
   },
