@@ -40,7 +40,7 @@ In Codex:
 codex plugin marketplace add LogBrewCo/observability
 ```
 
-In Gemini CLI:
+In Gemini CLI (omit `--ref` so Gemini CLI installs the packaged GitHub release archive with all 4 skills):
 
 ```bash
 gemini extensions install https://github.com/LogBrewCo/observability
@@ -57,6 +57,16 @@ In any other agent that reads skills:
 ```bash
 npx skills add LogBrewCo/observability
 ```
+
+To install the `logbrew` CLI, run `npm install -g logbrew-cli@latest`, or with Homebrew run:
+
+```bash
+brew tap LogBrewCo/tap
+brew trust --formula LogBrewCo/tap/logbrew
+brew install LogBrewCo/tap/logbrew
+```
+
+Then run `logbrew login`, or run `logbrew mcp install` to configure `https://logbrew.co/mcp` for Claude Code, Cursor and Grok Build, VS Code and GitHub Copilot, Codex, OpenCode, Gemini CLI, Google Antigravity, Windsurf, Cline, Kiro, and Zed.
 
 See the [AI agents guide](https://docs.logbrew.co/guides/ai-agents) for setup steps across Grok Build (formerly Cursor), OpenCode, Kiro, Tessl, the `logbrew` CLI, and OpenTelemetry OTLP/HTTP ingestion, or go directly to the guides for [Claude Code](https://docs.logbrew.co/guides/claude-code-mcp), [Google Antigravity](https://docs.logbrew.co/guides/antigravity), [OpenCode](https://docs.logbrew.co/guides/opencode), and [LLM observability](https://docs.logbrew.co/guides/llm-observability).
 

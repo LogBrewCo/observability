@@ -103,7 +103,7 @@
         "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "First public release. Connect LogBrew to read errors, stack traces, logs, distributed traces, metrics, and product actions from the projects you approve, and to resolve, assign, or prioritize issues. Each LogBrew action is its own tool, such as issues_list or traces_investigate. The plugin also adds 4 skills: debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe."
+        "release_notes": "Adds metric investigation (metrics_investigate), exact span investigation (spans_investigate), product analytics lifecycle, paths, and segment comparison tools, issue ownership inspection (issues_ownership), read-only and toolset MCP URL filters, and updated SDK setup and CLI references across all 4 LogBrew skills."
       }
     }
   }

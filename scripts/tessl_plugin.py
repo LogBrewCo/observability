@@ -42,8 +42,18 @@ def task_text(case: JsonObject) -> str:
 
 def criteria(case: JsonObject) -> JsonObject:
     items = as_list(as_dict(case.get("scenario")).get("criteria"))
+    skill = as_str(case.get("skill"))
+    prompt = as_str(case.get("prompt"))
+    if case.get("should_trigger") is False:
+        expected_skill = as_str(case.get("expected_skill"))
+        if expected_skill:
+            context = f"Boundary check: the {skill} skill must not trigger; {expected_skill} should answer: {prompt}"
+        else:
+            context = f"Negative trigger check: the {skill} skill must not trigger for: {prompt}"
+    else:
+        context = f"The {skill} skill answers: {prompt}"
     return {
-        "context": f"The {as_str(case.get('skill'))} skill answers: {as_str(case.get('prompt'))}",
+        "context": context,
         "type": "weighted_checklist",
         "checklist": [{**as_dict(item), "max_score": 1} for item in items],
     }
@@ -82,8 +92,6 @@ def main() -> int:
     raw_cases: object = json.loads((ROOT / "tests" / "evals.json").read_text(encoding="utf-8"))
     for case_obj in as_list(raw_cases):
         case = as_dict(case_obj)
-        if case.get("should_trigger") is False:
-            continue
         write_scenario(case, out / "evals" / as_str(case.get("id")))
     return 0
 
