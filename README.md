@@ -105,8 +105,8 @@ Use 1 of these:
   [OpenCode](https://docs.logbrew.co/guides/opencode), and
   [LLM observability](https://docs.logbrew.co/guides/llm-observability).
 - **CLI.** Install it with `npm install -g logbrew-cli@latest`, or with Homebrew
-  run `brew trust --formula LogBrewCo/tap/logbrew` and then
-  `brew install LogBrewCo/tap/logbrew`. Then run `logbrew login`. See
+  run `brew tap LogBrewCo/tap`, `brew trust --formula LogBrewCo/tap/logbrew`,
+  and `brew install LogBrewCo/tap/logbrew`. Then run `logbrew login`. See
   [Install and use the LogBrew CLI](https://docs.logbrew.co/guides/cli).
 - **OpenTelemetry (OTLP).** Apps that already use an OpenTelemetry SDK or the
   OpenTelemetry Collector can send logs, traces, and metrics directly over
